@@ -3,3 +3,4 @@ ios/
 android/
 *.zip
 esempio-CID-compilato.pdf
+stemlab/dist/
