@@ -5,14 +5,21 @@ App nativa SwiftUI (un solo progetto per iOS 17+ e macOS 14+) con quattro sezion
 niente caricamenti, niente account, niente abbonamenti, niente limiti di durata o di download.
 
 ## Mixaggio
-- Carica le tracce (multitraccia o stem, qualsiasi formato) oppure apri gli stem di un brano separato.
-- **Mix automatico**: riconosce il ruolo di ogni traccia dal nome (voce, cori, cassa, rullante, batteria,
-  basso, chitarra, tastiere, synth, effetti), misura la loudness e bilancia i livelli, aggiunge filtri
-  passa-alto, presenza sulla voce, apre chitarre e cori in stereo e lascia spazio al mastering.
-- **Istruzioni a parole**: «voce più alta», «meno basso», «chitarre più larghe», «batteria più pulita»,
-  «più brillante», «togli i cori», «solo batteria»… (anche più istruzioni separate da virgole).
-- Per traccia: volume, pan, solo/mute, passa-alto, bassi, presenza. Esportazione con lo stesso grafo audio
-  dell'ascolto (rendering offline), quindi il file è identico a ciò che senti. «Invia al mastering» in un tocco.
+- Fino a **60 tracce** (multitraccia o stem, qualsiasi formato, anche dentro un **archivio ZIP**), oppure gli stem
+  di un brano appena separato.
+- **Tre mix in uno**: *Chiarezza*, *Punch* e *Spazio*. Si passa dall'uno all'altro mentre il brano suona, senza
+  perdere il punto, e si possono scaricare tutti e tre.
+- **Il tuo bilanciamento** (tiene i livelli della tua DAW) oppure **Ricostruito** (livelli da mix finito per ruolo).
+- **Mixa con la chat**: «voce più alta», «batteria più incisiva», «meno riverbero sulla chitarra», «sposta le tastiere
+  a sinistra», «stereo più ampio», «abbassa un po' il basso», «voce più pulita», «intona la voce», «mix spazio»…
+  Ogni passaggio resta nella cronologia con **Annulla** e **Torna qui**.
+- **Console a gruppi** (Voci, Batteria e percussioni, Basso, Strumenti, Effetti): regolazione, compressione e riverbero
+  del gruppo, stile di compressione (Auto, Morbida, Punch, Serrata), mute/solo; **Esplodi** per i canali delle singole
+  tracce: livello, pan, passa-alto, passa-basso, EQ a 4 bande, compressione, mandate di riverbero e **delay
+  sincronizzato al tempo**, **carattere analogico**, **noise gate**. Stili di riverbero: stanza, plate, sala, cattedrale.
+- **Correzione automatica del pitch** sulle voci: tonalità rilevata (o scelta a mano), intensità, fluidità, tipo di voce.
+- Loop di una sezione, preset salvabili per il brano successivo, «Invia al mastering».
+- Il rendering per l'esportazione usa lo stesso grafo audio dell'ascolto: il file è identico a ciò che senti.
 
 ## Mastering
 - Ascolto **in tempo reale** attraverso la catena: EQ (bassi, presenza, aria), ampiezza stereo con bassi in mono,
