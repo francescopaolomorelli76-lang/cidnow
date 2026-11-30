@@ -1,5 +1,8 @@
 name: StemLab IPA
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [claude/awesome-edison-84xhor]
@@ -43,3 +46,9 @@ jobs:
           name: StemLab-ipa
           path: stemlab/StemLab.ipa
           retention-days: 30
+      - name: Metto StemLab.ipa nel ramo "ipa" (facile da scaricare)
+        run: |
+          mkdir -p /tmp/out && cp stemlab/StemLab.ipa /tmp/out/
+          cd /tmp/out && git init -q -b ipa && git add StemLab.ipa
+          git -c user.name="StemLab build" -c user.email="build@users.noreply.github.com" commit -qm "StemLab.ipa ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ipa
