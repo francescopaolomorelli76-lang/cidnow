@@ -1,9 +1,34 @@
-# StemLab — separatore di stem per iPhone, iPad e Mac
+# StemLab — separazione, mixaggio e mastering per iPhone, iPad e Mac
 
-App nativa SwiftUI (un solo progetto per iOS 17+ e macOS 14+) che divide un brano in stem
-**interamente sul dispositivo**: niente caricamenti, niente account, niente limiti di durata o di download.
+App nativa SwiftUI (un solo progetto per iOS 17+ e macOS 14+) con quattro sezioni — **Separatore**,
+**Mixaggio**, **Mastering**, **Strumenti** — che lavorano **interamente sul dispositivo**:
+niente caricamenti, niente account, niente abbonamenti, niente limiti di durata o di download.
 
-## Cosa fa
+## Mixaggio
+- Carica le tracce (multitraccia o stem, qualsiasi formato) oppure apri gli stem di un brano separato.
+- **Mix automatico**: riconosce il ruolo di ogni traccia dal nome (voce, cori, cassa, rullante, batteria,
+  basso, chitarra, tastiere, synth, effetti), misura la loudness e bilancia i livelli, aggiunge filtri
+  passa-alto, presenza sulla voce, apre chitarre e cori in stereo e lascia spazio al mastering.
+- **Istruzioni a parole**: «voce più alta», «meno basso», «chitarre più larghe», «batteria più pulita»,
+  «più brillante», «togli i cori», «solo batteria»… (anche più istruzioni separate da virgole).
+- Per traccia: volume, pan, solo/mute, passa-alto, bassi, presenza. Esportazione con lo stesso grafo audio
+  dell'ascolto (rendering offline), quindi il file è identico a ciò che senti. «Invia al mastering» in un tocco.
+
+## Mastering
+- Ascolto **in tempo reale** attraverso la catena: EQ (bassi, presenza, aria), ampiezza stereo con bassi in mono,
+  compressione, guadagno automatico verso la loudness scelta e **limiter true peak** con anticipo.
+- Confronto A/B istantaneo con l'originale, **a pari volume** (così non ti inganna il "più forte = più bello").
+- Stili (Bilanciato, Caldo, Brillante, Potente, Delicato) e obiettivi di loudness (Apple Music −16,
+  Spotify/YouTube −14, −11, −9, Club −8). Misuratori di loudness, picco e riduzione.
+- **Mastering con riferimento**: carica un brano che ti piace e il master ne segue timbro, ampiezza e loudness.
+- Esporta in WAV 24/16, Apple Lossless o AAC con il rapporto finale (LUFS, true peak, LRA).
+
+## Strumenti gratuiti
+Misuratore LUFS e true peak (EBU R128, con LRA), tonalità e BPM, convertitore audio (anche dall'audio dei video),
+vocal remover, da audio a MIDI, da MIDI a WAV (sintetizzatore integrato con batteria GM), de-esser,
+rimozione dei click, rimozione delle plosive, enhancer vocale.
+
+## Separatore
 - **Separazione in 4 stem** (voce, batteria, basso, altro) o **2 stem** (voce + base strumentale).
   Gli stem sommati ridanno esattamente il brano originale (allineati al campione).
 - **Due motori**
@@ -37,6 +62,8 @@ App nativa SwiftUI (un solo progetto per iOS 17+ e macOS 14+) che divide un bran
 | Loop A-B, volume e pan per stem, mix esportabile | sì | no |
 | Funziona offline | sì | no |
 | Stem | 4 (o 2) | 6 e oltre |
+| Mixaggio e mastering | inclusi, illimitati | abbonamento (≈ 14–18 €/mese) |
+| Ascolto del master | in tempo reale, A/B a pari volume | anteprima online |
 
 La qualità della separazione dipende dal motore: quello spettrale integrato è più "artigianale" delle
 reti neurali dei servizi online; con i modelli Core ML ci si avvicina molto. Chitarra e piano separati
@@ -69,9 +96,10 @@ per la versione di coremltools/torch, prova `torch==2.2` e `coremltools==7.2`.
 ## Struttura
 ```
 StemLab/App          avvio dell'app, comandi del Mac
-StemLab/Model        Project, Library (archivio, pipeline di elaborazione)
-StemLab/DSP          FFT, separatore a segmenti, motore spettrale, motore Core ML, analisi BPM/tonalità
-StemLab/Audio        decodifica, mixer AVAudioEngine, metronomo, esportazione, MIDI
-StemLab/UI           SwiftUI: libreria, lettore/mixer, esercizi, esportazione, impostazioni
+StemLab/Model        Project, Library (separazioni), MixSession (mixaggio), MasteringSession, Router
+StemLab/DSP          FFT, separatore, motore spettrale e Core ML, analisi BPM/tonalità, filtri biquad,
+                     loudness EBU R128 e true peak, catena di mastering, restauro (de-esser, click, plosive), MIDI → audio
+StemLab/Audio        decodifica, lettori multitraccia, lettore del mastering in tempo reale, metronomo, esportazione, MIDI
+StemLab/UI           SwiftUI: Separatore, Mixaggio, Mastering, Strumenti, impostazioni
 tools/               conversione dei modelli Open-Unmix in Core ML
 ```

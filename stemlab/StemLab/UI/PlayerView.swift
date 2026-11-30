@@ -39,6 +39,8 @@ struct PlayerView: View {
 
 private struct PlayerContent: View {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
+    @State private var preparing = false
     let project: Project
     @Bindable var mixer: MixerEngine
     @Binding var showExport: Bool
@@ -87,13 +89,53 @@ private struct PlayerContent: View {
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { showExport = true } label: {
-                    Label("Esporta", systemImage: "square.and.arrow.up")
+                Menu {
+                    Button { showExport = true } label: { Label("Esporta…", systemImage: "square.and.arrow.up") }
+                    Button { openInMixing() } label: { Label("Apri gli stem nel Mixaggio", systemImage: "slider.vertical.3") }
+                    Button { masterCurrentMix() } label: { Label("Masterizza il mix attuale", systemImage: "dial.medium") }
+                } label: {
+                    if preparing { ProgressView() } else { Label("Azioni", systemImage: "square.and.arrow.up") }
                 }
             }
         }
         .onChange(of: mixer.mix) { _, newMix in
             library.update(project.id) { $0.mix = newMix }
+        }
+    }
+
+    /// Copia gli stem con nomi leggibili (Voce, Batteria…) e li apre in una nuova sessione di mixaggio.
+    private func openInMixing() {
+        mixer.pause()
+        let stemsDir = library.folder(for: project.id).appendingPathComponent("stems", isDirectory: true)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("stems-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        var urls: [URL] = []
+        for kind in project.stems {
+            let dst = tmp.appendingPathComponent("\(kind.title).caf")
+            if (try? FileManager.default.copyItem(at: stemsDir.appendingPathComponent("\(kind.rawValue).caf"), to: dst)) != nil {
+                urls.append(dst)
+            }
+        }
+        router.sendToMixing(urls)
+    }
+
+    /// Esporta il mix corrente (solo/mute/volume/pan) e lo apre nel mastering.
+    private func masterCurrentMix() {
+        mixer.pause()
+        preparing = true
+        let project = self.project, mix = mixer.mix
+        let stemsDir = library.folder(for: project.id).appendingPathComponent("stems", isDirectory: true)
+        let dst = FileManager.default.temporaryDirectory.appendingPathComponent("\(Exporter.safeName(project.title)).wav")
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try Exporter.mixdown(project: project, stemsDir: stemsDir, mix: mix, to: dst, settings: ExportFormat.wav24.settings)
+                }.value
+                router.sendToMastering(dst)
+            } catch {
+                library.lastError = error.localizedDescription
+            }
+            preparing = false
         }
     }
 
