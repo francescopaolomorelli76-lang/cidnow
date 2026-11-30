@@ -41,6 +41,27 @@ jobs:
           cp -R build/Release-iphoneos/StemLab.app Payload/
           zip -qry StemLab.ipa Payload
           ls -lh StemLab.ipa
+      - name: Compila per Mac (Apple Silicon e Intel)
+        working-directory: stemlab
+        run: |
+          set -o pipefail
+          xcodebuild -project StemLab.xcodeproj -target StemLab -configuration Release \
+            -sdk macosx SYMROOT="$PWD/build" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee build-mac.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Release/StemLab.app
+          lipo -info build/Release/StemLab.app/Contents/MacOS/StemLab
+      - name: Crea StemLab.dmg
+        working-directory: stemlab
+        run: |
+          mkdir -p dmg && cp -R build/Release/StemLab.app dmg/ && ln -s /Applications dmg/Applicazioni
+          hdiutil create -volname StemLab -srcfolder dmg -ov -format UDZO StemLab.dmg
+          ls -lh StemLab.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StemLab-mac
+          path: stemlab/StemLab.dmg
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: StemLab-ipa
@@ -48,7 +69,7 @@ jobs:
           retention-days: 30
       - name: Metto StemLab.ipa nel ramo "ipa" (facile da scaricare)
         run: |
-          mkdir -p /tmp/out && cp stemlab/StemLab.ipa /tmp/out/
-          cd /tmp/out && git init -q -b ipa && git add StemLab.ipa
+          mkdir -p /tmp/out && cp stemlab/StemLab.ipa stemlab/StemLab.dmg /tmp/out/
+          cd /tmp/out && git init -q -b ipa && git add StemLab.ipa StemLab.dmg
           git -c user.name="StemLab build" -c user.email="build@users.noreply.github.com" commit -qm "StemLab.ipa ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ipa
