@@ -23,6 +23,19 @@ struct PitchCorrection: Codable, Hashable {
     var voice: Voice = .auto
     /// nil = tonalità rilevata
     var keyOverride: MusicalKey?
+    /// Punti scelti a mano, ognuno con la sua intensità.
+    var spots: [FixSpot] = []
+
+    struct FixSpot: Codable, Hashable, Identifiable {
+        var id = UUID()
+        var start: Double
+        var end: Double
+        var strength: Double
+    }
+
+    func strength(at seconds: Double) -> Double {
+        spots.first { seconds >= $0.start && seconds <= $0.end }?.strength ?? strength
+    }
 }
 
 /// Intonazione automatica: rileva la nota cantata (YIN), la avvicina alla nota più vicina della scala
@@ -138,7 +151,7 @@ enum PitchCorrector {
                 let dist = abs(Double(base) - m)
                 if dist < bestDist { bestDist = dist; best = Double(base) }
             }
-            let target = settings.strength * (best - m)
+            let target = settings.strength(at: Double(i * hop) / sr) * (best - m)
             s = a * s + (1 - a) * target
             shift[i] = s
         }

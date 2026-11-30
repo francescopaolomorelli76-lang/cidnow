@@ -7,6 +7,9 @@ struct MasteringView: View {
     @State private var importing = false
     @State private var importingReference = false
     @AppStorage("masterFormat") private var format: ExportFormat = .wav24
+    @State private var advanced = true
+    @State private var askingName = false
+    @State private var versionName = ""
 
     var body: some View {
         NavigationStack {
@@ -59,6 +62,10 @@ struct MasteringView: View {
     private func consumeRoute() {
         if let url = router.masterInput {
             router.masterInput = nil
+            if let v = router.masterVersion {
+                router.masterVersion = nil
+                session.selectVersion(v)
+            }
             session.load(url)
         }
     }
@@ -104,57 +111,129 @@ struct MasteringView: View {
     }
 
     private var stylesCard: some View {
-        @Bindable var session = session
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("STILE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.textDim)
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(MasterSettings.styles) { style in
-                        Chip(title: style.id, selected: isStyle(style.settings)) {
-                            var s = style.settings
-                            s.ceilingDB = session.settings.ceilingDB
-                            session.settings = s
+        VStack(alignment: .leading, spacing: 12) {
+            Text("VERSIONI MASTER").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.textDim)
+            HStack(spacing: 8) {
+                ForEach(MasterSettings.Version.allCases) { v in
+                    let color = Color(hex: v.colorHex)
+                    let on = session.version == v
+                    Button { withAnimation(.snappy) { session.selectVersion(v) } } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: v == .open ? "waveform" : (v == .modern ? "waveform.path" : "chart.bar.fill"))
+                                .foregroundStyle(color)
+                            Text(v.title).font(.headline.weight(.heavy))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(on ? color.opacity(0.18) : Theme.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? color : Theme.stroke, lineWidth: on ? 2 : 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if let v = session.version {
+                Text(v.detail).font(.subheadline).foregroundStyle(Theme.textDim)
+            } else if let name = session.savedVersionName {
+                Label("Versione salvata: \(name)", systemImage: "bookmark.fill").font(.subheadline).foregroundStyle(Theme.gold)
+            }
+            if !session.savedVersions.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack {
+                        ForEach(session.savedVersions) { m in
+                            Chip(title: m.name, systemImage: "bookmark", selected: session.savedVersionName == m.name) { session.selectSaved(m) }
+                                .contextMenu {
+                                    Button(role: .destructive) { session.deleteSaved(m.id) } label: { Label("Elimina", systemImage: "trash") }
+                                }
                         }
                     }
                 }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
-            Text("LOUDNESS").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.textDim)
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(MasterSettings.loudnessTargets) { item in
-                        Chip(title: item.name, selected: session.settings.targetLUFS == item.value) {
-                            session.settings.targetLUFS = item.value
-                        }
-                    }
-                }
+            HStack {
+                Button { session.resetToVersion() } label: { Label("Reimposta", systemImage: "arrow.counterclockwise") }
+                    .buttonStyle(.bordered)
+                Button { askingName = true } label: { Label("Salva come nuova versione", systemImage: "square.and.arrow.down") }
+                    .buttonStyle(.borderedProminent)
             }
-            .scrollIndicators(.hidden)
+            .font(.subheadline)
         }
         .card()
-    }
-
-    private func isStyle(_ s: MasterSettings) -> Bool {
-        var a = s
-        a.ceilingDB = session.settings.ceilingDB
-        a.targetLUFS = session.settings.targetLUFS
-        var b = session.settings
-        b.targetLUFS = a.targetLUFS
-        return a == b
+        .alert("Nome della versione", isPresented: $askingName) {
+            TextField("es. Radio, Live, Demo", text: $versionName)
+            Button("Salva") { session.saveVersion(name: versionName); versionName = "" }
+            Button("Annulla", role: .cancel) {}
+        }
     }
 
     private var controlsCard: some View {
         @Bindable var session = session
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("REGOLAZIONI").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.textDim)
-            SliderRow(title: "Loudness", value: $session.settings.targetLUFS, range: -20...(-6), step: 0.5, format: "%.1f LUFS")
-            SliderRow(title: "Bassi", value: $session.settings.bassDB, range: -6...6, step: 0.5, format: "%+.1f dB")
-            SliderRow(title: "Presenza", value: $session.settings.presenceDB, range: -6...6, step: 0.5, format: "%+.1f dB")
-            SliderRow(title: "Aria", value: $session.settings.airDB, range: -6...6, step: 0.5, format: "%+.1f dB")
-            SliderRow(title: "Ampiezza", value: $session.settings.width, range: 0...2, step: 0.05, format: "%.0f%%", scale: 100)
-            SliderRow(title: "Compressione", value: $session.settings.compression, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
-            SliderRow(title: "True peak max", value: $session.settings.ceilingDB, range: -3...(-0.1), step: 0.1, format: "%.1f dBTP")
-            Toggle("Bassi in mono (sotto 120 Hz)", isOn: $session.settings.monoBass)
+        return VStack(alignment: .leading, spacing: 14) {
+            Picker("", selection: $advanced) {
+                Text("Avanzato").tag(true)
+                Text("Chat").tag(false)
+            }
+            .pickerStyle(.segmented)
+            if advanced {
+                Group {
+                    Text("LIVELLO").sectionTitle()
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+                        ForEach(MasterSettings.loudnessTargets) { t in
+                            let on = abs(session.settings.targetLUFS - t.value) < 0.05 && abs(session.settings.ceilingDB - t.ceiling) < 0.01
+                            Button {
+                                session.settings.targetLUFS = t.value
+                                session.settings.ceilingDB = t.ceiling
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t.name).font(.subheadline.weight(.bold))
+                                    Text(String(format: "%.1f LUFS / %.2f dBTP", t.value, t.ceiling)).font(.caption2.monospacedDigit())
+                                        .foregroundStyle(Theme.textDim)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(10)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(on ? Theme.gold.opacity(0.15) : Theme.cardStrong))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Theme.gold : Theme.stroke))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    SliderRow(title: "Loudness", value: $session.settings.targetLUFS, range: -20...(-6), step: 0.1, format: "%.1f LUFS")
+                    SliderRow(title: "Soglia di picco", value: $session.settings.ceilingDB, range: -3...(-0.1), step: 0.05, format: "%.2f dBTP")
+                }
+                Group {
+                    Text("TONO").sectionTitle()
+                    SliderRow(title: "Calore", value: $session.settings.warmthDB, range: -4...4, step: 0.1, format: "%+.1f dB")
+                    SliderRow(title: "Chiarezza del mix", value: $session.settings.presenceDB, range: -6...6, step: 0.1, format: "%+.1f dB")
+                    SliderRow(title: "Aria", value: $session.settings.airDB, range: -6...6, step: 0.1, format: "%+.1f dB")
+                    SliderRow(title: "Controllo asprezza", value: $session.settings.harshnessDB, range: 0...6, step: 0.1, format: "%.1f dB")
+                }
+                Group {
+                    Text("VOCE").sectionTitle()
+                    SliderRow(title: "Focus vocale", value: $session.settings.vocalFocusDB, range: -4...4, step: 0.1, format: "%+.1f dB")
+                }
+                Group {
+                    Text("BASSI").sectionTitle()
+                    SliderRow(title: "Peso dei bassi", value: $session.settings.bassDB, range: -6...6, step: 0.1, format: "%+.1f dB")
+                    SliderRow(title: "Pulizia dei medio-bassi", value: $session.settings.lowMidCleanDB, range: 0...6, step: 0.1, format: "%.1f dB")
+                    Toggle("Bassi al centro (sotto 120 Hz)", isOn: $session.settings.monoBass)
+                    if session.settings.monoBass {
+                        SliderRow(title: "Ampiezza dei bassi", value: $session.settings.bassWidth, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                    }
+                }
+                Group {
+                    Text("SPAZIO / DINAMICA").sectionTitle()
+                    SliderRow(title: "Ampiezza stereo", value: $session.settings.width, range: 0...2, step: 0.01, format: "%.0f%%", scale: 100)
+                    SliderRow(title: "Intensità del mastering", value: $session.settings.compression, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                    SliderRow(title: "Recupero (rilascio del limiter)", value: $session.settings.recovery, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                    Text("Punch / coesione").font(.subheadline)
+                    HStack {
+                        ForEach(MasterPunch.allCases) { p in
+                            Chip(title: p.title, selected: session.settings.punch == p) { session.settings.punch = p }
+                        }
+                    }
+                }
+            } else {
+                MasterChatView()
+            }
         }
         .card()
     }
@@ -283,5 +362,55 @@ struct SliderRow: View {
             .font(.subheadline)
             Slider(value: $value, in: range, step: step)
         }
+    }
+}
+
+extension Text {
+    func sectionTitle() -> some View {
+        self.font(.caption.weight(.heavy)).tracking(2).foregroundStyle(Theme.gold.opacity(0.85)).padding(.top, 4)
+    }
+}
+
+private struct MasterChatView: View {
+    @Environment(MasteringSession.self) private var session
+    @State private var text = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Descrivi il suono che vuoi").font(.headline)
+            Text("Per esempio più bassi, alte più morbide, una voce più chiara o un master più ampio. Senti subito il risultato.")
+                .font(.caption).foregroundStyle(Theme.textDim)
+            ForEach(session.chat, id: \.id) { e in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(e.request).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.gold)
+                    HStack(alignment: .top) {
+                        Text(e.reply).font(.caption)
+                        Spacer()
+                        Button("Annulla") { session.undoChat(e.id) }.font(.caption).buttonStyle(.bordered)
+                    }
+                }
+                .padding(10)
+                .background(Theme.cardStrong, in: RoundedRectangle(cornerRadius: 12))
+            }
+            ScrollView(.horizontal) {
+                HStack {
+                    ForEach(["Alza ancora un po' il basso", "Alte più morbide", "Voce più chiara", "Master più ampio", "Più punch", "Più dinamica"], id: \.self) { s in
+                        Chip(title: s) { session.send(s) }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            HStack {
+                TextField("Prova «alza ancora un po' il basso»", text: $text)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(send)
+                Button("Invia", action: send).buttonStyle(.borderedProminent).disabled(text.isEmpty)
+            }
+        }
+    }
+
+    private func send() {
+        session.send(text)
+        text = ""
     }
 }

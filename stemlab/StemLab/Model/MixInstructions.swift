@@ -77,7 +77,7 @@ enum MixInstructions {
         }
 
         // Mute / solo
-        if has(c, ["togli ", "senza ", "muta", "elimina", "spegni", "mute"]), roles != nil, !has(c, ["riverbero", "delay", "eco"]) {
+        if has(c, ["togli ", "senza ", "muta", "elimina", "spegni", "mute"]), roles != nil, !has(c, ["riverbero", "delay", "eco", "chorus", "flanger", "phaser", "tremolo", "gate", "fase", "satur"]) {
             each { $0.muted = true }
             return "silenziato: \(label)"
         }
@@ -88,6 +88,20 @@ enum MixInstructions {
         if has(c, [" solo ", "ascolta solo", "isola"]), roles != nil, !has(c, ["assolo"]) {
             for i in s.tracks.indices { s.tracks[i].solo = roles!.contains(s.tracks[i].role) }
             return "solo: \(label)"
+        }
+
+        // Modulazioni e strumenti di controllo
+        for m in ModulationType.allCases where m != .none && c.contains(m.rawValue) {
+            let off = has(c, ["togli", "senza", "disattiva"])
+            each { t in t.modulation = off ? .none : m; if !off { t.modMix = min(1, 0.3 * k) } }
+            return (off ? "tolto \(m.title): " : "\(m.title): ") + label
+        }
+        if has(c, ["ascolta in mono", "controllo mono", "prova in mono"]) { s.monoCheck = true; return "ascolto in mono" }
+        if has(c, ["torna stereo", "esci dal mono"]) { s.monoCheck = false; return "ascolto in stereo" }
+        if has(c, ["fase"]) { each { $0.invertPhase.toggle() }; return "fase invertita: \(label)" }
+        if has(c, ["sibilant", " esse ", "de-ess", "deess"]) {
+            each { $0.deEss = min(1, $0.deEss + 0.25 * k) }
+            return "de-esser più deciso: \(label)"
         }
 
         // Riverbero e delay

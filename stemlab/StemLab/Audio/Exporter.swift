@@ -2,7 +2,7 @@ import AVFoundation
 import Accelerate
 
 enum ExportFormat: String, CaseIterable, Identifiable, Codable {
-    case wav24, wav16, alac, aac
+    case wav24, wav16, wav32f, alac, aac
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .wav24: return "WAV 24 bit"
         case .wav16: return "WAV 16 bit"
+        case .wav32f: return "WAV 32 bit float"
         case .alac: return "Apple Lossless"
         case .aac: return "AAC 256 kbps"
         }
@@ -19,6 +20,7 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .wav24: return "Qualità da studio, per la DAW"
         case .wav16: return "Qualità CD, compatibile ovunque"
+        case .wav32f: return "Risoluzione piena, niente viene arrotondato"
         case .alac: return "Senza perdita, metà dello spazio"
         case .aac: return "Leggero, per ascolto e condivisione"
         }
@@ -26,7 +28,7 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
 
     var fileExtension: String {
         switch self {
-        case .wav24, .wav16: return "wav"
+        case .wav24, .wav16, .wav32f: return "wav"
         case .alac, .aac: return "m4a"
         }
     }
@@ -34,6 +36,16 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
     var settings: [String: Any] {
         let sr = AudioIO.sampleRate
         switch self {
+        case .wav32f:
+            return [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: sr,
+                AVNumberOfChannelsKey: 2,
+                AVLinearPCMBitDepthKey: 32,
+                AVLinearPCMIsFloatKey: true,
+                AVLinearPCMIsBigEndianKey: false,
+                AVLinearPCMIsNonInterleaved: false,
+            ]
         case .wav24, .wav16:
             return [
                 AVFormatIDKey: kAudioFormatLinearPCM,

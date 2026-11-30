@@ -10,32 +10,41 @@ extension Color {
     }
 }
 
+/// Palette: viola profondo con sfumature oro e rosse (dal logo FPM).
 enum Theme {
-    static let bgTop = Color(hex: 0x0B1020)
-    static let bgBottom = Color(hex: 0x111A26)
-    static let card = Color.white.opacity(0.045)
-    static let cardStrong = Color.white.opacity(0.08)
-    static let stroke = Color.white.opacity(0.09)
-    static let textDim = Color.white.opacity(0.6)
-    static let cyan = Color(hex: 0x7FDBFF)
-    static let mint = Color(hex: 0x9CF2C0)
-    static let coral = Color(hex: 0xFF8A65)
-    static let gold = Color(hex: 0xF5C77E)
+    static let bgTop = Color(hex: 0x14082A)
+    static let bgBottom = Color(hex: 0x0B0616)
+    static let card = Color.white.opacity(0.05)
+    static let cardStrong = Color.white.opacity(0.09)
+    static let stroke = Color(hex: 0xC9A2FF, opacity: 0.14)
+    static let textDim = Color.white.opacity(0.62)
+    static let violet = Color(hex: 0x9B5DE5)
+    static let magenta = Color(hex: 0xD13CF2)
+    static let red = Color(hex: 0xFF4D5E)
+    // nomi storici usati in tutta l'app, ora nei toni oro/rosso
+    static let cyan = Color(hex: 0xF6C453)      // oro (accento principale)
+    static let mint = Color(hex: 0xFFB36B)      // oro caldo / ambra
+    static let coral = Color(hex: 0xFF4D5E)     // rosso
+    static let gold = Color(hex: 0xFFD27A)
 
-    static let accent = LinearGradient(colors: [cyan, mint], startPoint: .leading, endPoint: .trailing)
-    static let warm = LinearGradient(colors: [coral, gold], startPoint: .leading, endPoint: .trailing)
+    /// oro → rosso
+    static let accent = LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xF6A14B), Color(hex: 0xFF4D5E)],
+                                       startPoint: .leading, endPoint: .trailing)
+    /// rosso → magenta, per i pulsanti di riproduzione
+    static let warm = LinearGradient(colors: [Color(hex: 0xFFC15E), Color(hex: 0xFF4D5E), Color(hex: 0xD13CF2)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 extension StemKind {
     var color: Color {
         switch self {
-        case .vocals: return Color(hex: 0xFF9E6B)
-        case .drums: return Color(hex: 0x56CCF2)
-        case .bass: return Color(hex: 0x6FEDB0)
-        case .guitar: return Color(hex: 0x8C9EFF)
-        case .piano: return Color(hex: 0xC792EA)
-        case .other: return Color(hex: 0x4DD0C4)
-        case .instrumental: return Color(hex: 0x82B1FF)
+        case .vocals: return Color(hex: 0xFFC15E)
+        case .drums: return Color(hex: 0xFF5D73)
+        case .bass: return Color(hex: 0xB07CFF)
+        case .guitar: return Color(hex: 0xE45CF0)
+        case .piano: return Color(hex: 0xC9A2FF)
+        case .other: return Color(hex: 0xFF9B5E)
+        case .instrumental: return Color(hex: 0xF6C453)
         case .click: return Color(hex: 0xF5C77E)
         }
     }
@@ -45,8 +54,9 @@ struct AppBackground: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Theme.bgTop, Theme.bgBottom], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Theme.cyan.opacity(0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Theme.coral.opacity(0.07), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 480)
+            RadialGradient(colors: [Theme.violet.opacity(0.28), .clear], center: .topLeading, startRadius: 0, endRadius: 560)
+            RadialGradient(colors: [Theme.gold.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [Theme.red.opacity(0.12), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 480)
         }
         .ignoresSafeArea()
     }
@@ -157,5 +167,19 @@ struct WaveformView: View {
                 ctx.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(isPlayed ? played : rest))
             }
         }
+    }
+}
+
+/// Logo dell'app con un alone oro/viola.
+struct LogoView: View {
+    var size: CGFloat = 64
+    var body: some View {
+        Image("Logo")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).strokeBorder(Theme.accent, lineWidth: max(1, size / 40)))
+            .shadow(color: Theme.violet.opacity(0.5), radius: size / 4)
     }
 }

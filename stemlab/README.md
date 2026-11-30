@@ -4,6 +4,9 @@ App nativa SwiftUI (un solo progetto per iOS 17+ e macOS 14+) con quattro sezion
 **Mixaggio**, **Mastering**, **Strumenti** — che lavorano **interamente sul dispositivo**:
 niente caricamenti, niente account, niente abbonamenti, niente limiti di durata o di download.
 
+## Aspetto
+Logo FPM come icona dell'app (iPhone e Mac) e nell'interfaccia; palette viola profondo con sfumature oro e rosse.
+
 ## Mixaggio
 - Fino a **60 tracce** (multitraccia o stem, qualsiasi formato, anche dentro un **archivio ZIP**), oppure gli stem
   di un brano appena separato.
@@ -18,10 +21,22 @@ niente caricamenti, niente account, niente abbonamenti, niente limiti di durata 
   tracce: livello, pan, passa-alto, passa-basso, EQ a 4 bande, compressione, mandate di riverbero e **delay
   sincronizzato al tempo**, **carattere analogico**, **noise gate**. Stili di riverbero: stanza, plate, sala, cattedrale.
 - **Correzione automatica del pitch** sulle voci: tonalità rilevata (o scelta a mano), intensità, fluidità, tipo di voce.
-- Loop di una sezione, preset salvabili per il brano successivo, «Invia al mastering».
+- Per traccia anche: de-esser, ampiezza con i bassi sempre al centro, inversione di fase, chorus/flanger/phaser/tremolo,
+  e il basso che si abbassa a ogni colpo di cassa (sidechain). Riverbero e delay si abbassano mentre canta la voce
+  principale e risalgono nelle pause. Controllo mono sul bus. Genere (Pop, Rock, Hip hop, Trap, EDM, Jazz…) che sposta
+  i livelli per ruolo. Punti dell'intonazione da correggere con un'intensità propria.
+- Loop di una sezione, preset salvabili per il brano successivo.
+- «Masterizza»: il mix va al mastering in WAV 32 bit float, senza limiter, con true peak ≤ −1,2 dBTP;
+  Chiarezza e Punch partono dalla versione Modern, Spazio da Open.
 - Il rendering per l'esportazione usa lo stesso grafo audio dell'ascolto: il file è identico a ciò che senti.
 
 ## Mastering
+- **Versioni Open, Modern e Impact**, commutabili mentre suona; **salva come nuova versione**, reimposta.
+- Preset di livello: Bilanciato (−11,2 LUFS / −1 dBTP), Streaming sicuro (−14 / −1), Streaming forte (−10,5 / −1,5),
+  Apple Music (−16 / −1), Club / DJ (−8 / −0,75).
+- Avanzato: calore, chiarezza del mix, aria, controllo asprezza, focus vocale, peso dei bassi, pulizia dei medio-bassi,
+  ampiezza dei bassi, ampiezza stereo, intensità, recupero, punch/coesione (Aperto, Bilanciato, Incisivo, Denso).
+- **Chat**: «alza ancora un po' il basso», «alte più morbide», «voce più chiara», «master più ampio», con annulla.
 - Ascolto **in tempo reale** attraverso la catena: EQ (bassi, presenza, aria), ampiezza stereo con bassi in mono,
   compressione, guadagno automatico verso la loudness scelta e **limiter true peak** con anticipo.
 - Confronto A/B istantaneo con l'originale, **a pari volume** (così non ti inganna il "più forte = più bello").
@@ -51,6 +66,8 @@ rimozione dei click, rimozione delle plosive, enhancer vocale.
   velocità (con la nuova tonalità e il codice Camelot), **loop A-B**, metronomo che segue il brano
   (BPM e primo battito rilevati in automatico, correggibili, tap tempo, ×2 ÷2).
 - **Analisi**: BPM e tonalità (con ruota Camelot).
+- **Accordi** sincronizzati con la riproduzione (vista semplice o dettagliata, capotasto, copia, tocca un accordo per
+  andarci); seguono anche la trasposizione.
 - **Esportazione** gratuita: WAV 24/16 bit, Apple Lossless, AAC 256 kbps; stem singoli, mix attuale
   (rispetta solo/mute/volume/pan), traccia clic, **MIDI** (melodia di voce e basso con YIN, batteria su
   cassa/rullante/charleston), tutto in un **ZIP**. Condivisione con il foglio di sistema;

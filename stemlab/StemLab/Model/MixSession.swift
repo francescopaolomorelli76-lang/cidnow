@@ -193,6 +193,14 @@ final class MixSession {
         state = s
     }
 
+    func setGenre(_ g: Genre) {
+        var s = state
+        s.genre = g
+        if g != .auto { s.direction = g.suggested }
+        MixResolver.applyBalance(&s)
+        state = s
+    }
+
     func autoMix() {
         var s = state
         MixResolver.autoTreat(&s)
@@ -206,7 +214,7 @@ final class MixSession {
         let old = state.tracks[i].pitch
         state.tracks[i].pitch = p
         let needsRender = p.enabled && (state.tracks[i].tunedFile == nil || old.strength != p.strength
-            || old.smoothness != p.smoothness || old.voice != p.voice || old.keyOverride != p.keyOverride || !old.enabled)
+            || old.smoothness != p.smoothness || old.spots != p.spots || old.voice != p.voice || old.keyOverride != p.keyOverride || !old.enabled)
         if needsRender {
             renderPitch(id)
         } else if old.enabled != p.enabled {
@@ -322,6 +330,40 @@ final class MixSession {
     }
 
     // MARK: Esportazione
+
+    /// Mix pronto per il mastering: WAV 32 bit float, senza limiter, true peak ≤ −1,2 dBTP.
+    /// Chiarezza e Punch vanno al mastering in Modern, Spazio in Open.
+    func exportForMastering(completion: @escaping (URL, MasterSettings.Version) -> Void) {
+        guard !state.tracks.isEmpty else { return }
+        busy = "Preparo il mix per il mastering…"
+        progress = 0
+        let s = state
+        let files = self.files
+        let dst = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(Exporter.safeName(state.name)) - \(state.direction.title).wav")
+        let version: MasterSettings.Version = s.direction == .space ? .open : .modern
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try MixGraph.render(state: s, files: files, to: dst, settings: ExportFormat.wav32f.settings, limiter: false) { p in
+                        Task { @MainActor in self.progress = p * 0.9 }
+                    }
+                    let tp = try LoudnessMeter.measure(dst).truePeak
+                    if tp > -1.2 {
+                        let audio = try StereoAudio.load(dst)
+                        let g = Float(dbToGain(-1.2 - tp))
+                        for i in 0..<audio.count { audio.left[i] *= g; audio.right[i] *= g }
+                        try audio.writeUnclipped(to: dst, settings: ExportFormat.wav32f.settings)
+                    }
+                }.value
+                completion(dst, version)
+            } catch {
+                self.error = error.localizedDescription
+            }
+            busy = nil
+            progress = nil
+        }
+    }
 
     /// Esporta il mix (o i tre mix: Chiarezza, Punch, Spazio). `completion` riceve il primo file.
     func export(format: ExportFormat, allDirections: Bool = false, completion: ((URL) -> Void)? = nil) {

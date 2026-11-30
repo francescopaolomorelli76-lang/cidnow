@@ -120,6 +120,7 @@ struct Project: Codable, Identifiable, Hashable {
     var status: Status
     var errorMessage: String?
     var hasClick: Bool
+    var chords: [ChordSegment]?
 
     init(id: UUID = UUID(), title: String, artist: String?, settings: SeparationSettings) {
         self.id = id

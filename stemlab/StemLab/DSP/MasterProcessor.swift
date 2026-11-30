@@ -1,38 +1,118 @@
 import Foundation
 
+/// Carattere della dinamica del master.
+enum MasterPunch: String, Codable, CaseIterable, Identifiable {
+    case open, balanced, punchy, dense
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .open: return "Aperto"
+        case .balanced: return "Bilanciato"
+        case .punchy: return "Incisivo"
+        case .dense: return "Denso"
+        }
+    }
+    /// attacco e rilascio del compressore (s), moltiplicatore del rapporto
+    var attack: Double { [0.03, 0.012, 0.025, 0.004][MasterPunch.allCases.firstIndex(of: self)!] }
+    var release: Double { [0.25, 0.15, 0.10, 0.08][MasterPunch.allCases.firstIndex(of: self)!] }
+    var ratioScale: Double { [0.7, 1, 1.1, 1.4][MasterPunch.allCases.firstIndex(of: self)!] }
+}
+
 /// Impostazioni del mastering.
 struct MasterSettings: Codable, Equatable {
     var targetLUFS: Double = -14
     var ceilingDB: Double = -1
-    var bassDB: Double = 0        // shelf 100 Hz
-    var presenceDB: Double = 0    // campana 3 kHz
-    var airDB: Double = 0         // shelf 12 kHz
+    var bassDB: Double = 0        // peso dei bassi, shelf 100 Hz
+    var presenceDB: Double = 0    // chiarezza del mix, campana 3 kHz
+    var airDB: Double = 0         // aria, shelf 12 kHz
     var width: Double = 1         // 0 = mono, 1 = originale, 2 = molto ampio
     var monoBass = true           // laterale filtrato sotto 120 Hz
-    var compression: Double = 0.3 // 0…1
+    var compression: Double = 0.3 // intensità del mastering 0…1
+    var warmthDB: Double = 0      // calore, campana 250 Hz
+    var lowMidCleanDB: Double = 0 // pulizia dei medio-bassi (taglio a 350 Hz, valori positivi = più pulizia)
+    var harshnessDB: Double = 0   // controllo asprezza (taglio a 7 kHz)
+    var vocalFocusDB: Double = 0  // focus vocale (solo sul centro, 2,5 kHz)
+    var bassWidth: Double = 0     // ampiezza dei bassi quando sono «in mono» (0 = mono)
+    var punch: MasterPunch = .balanced
+    var recovery: Double = 0.5    // rilascio del limiter 0 (rapido) … 1 (lento)
 
-    struct Style: Identifiable {
-        let id: String
-        let settings: MasterSettings
+    init(targetLUFS: Double = -14, ceilingDB: Double = -1, bassDB: Double = 0, presenceDB: Double = 0, airDB: Double = 0,
+         width: Double = 1, monoBass: Bool = true, compression: Double = 0.3, warmthDB: Double = 0, lowMidCleanDB: Double = 0,
+         harshnessDB: Double = 0, vocalFocusDB: Double = 0, bassWidth: Double = 0, punch: MasterPunch = .balanced, recovery: Double = 0.5) {
+        self.targetLUFS = targetLUFS; self.ceilingDB = ceilingDB; self.bassDB = bassDB; self.presenceDB = presenceDB
+        self.airDB = airDB; self.width = width; self.monoBass = monoBass; self.compression = compression
+        self.warmthDB = warmthDB; self.lowMidCleanDB = lowMidCleanDB; self.harshnessDB = harshnessDB
+        self.vocalFocusDB = vocalFocusDB; self.bassWidth = bassWidth; self.punch = punch; self.recovery = recovery
     }
 
-    static let styles: [Style] = [
-        Style(id: "Bilanciato", settings: MasterSettings(targetLUFS: -14, bassDB: 0, presenceDB: 0, airDB: 1, width: 1, compression: 0.3)),
-        Style(id: "Caldo", settings: MasterSettings(targetLUFS: -14, bassDB: 2, presenceDB: -1, airDB: -0.5, width: 0.95, compression: 0.35)),
-        Style(id: "Brillante", settings: MasterSettings(targetLUFS: -13, bassDB: 0, presenceDB: 1.5, airDB: 2.5, width: 1.1, compression: 0.3)),
-        Style(id: "Potente", settings: MasterSettings(targetLUFS: -9, bassDB: 1.5, presenceDB: 1, airDB: 1, width: 1.05, compression: 0.6)),
-        Style(id: "Delicato", settings: MasterSettings(targetLUFS: -16, bassDB: 0.5, presenceDB: 0, airDB: 0.5, width: 1, compression: 0.15)),
-    ]
+    // Decodifica tollerante: i campi aggiunti nelle versioni successive hanno un valore predefinito.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = MasterSettings()
+        targetLUFS = try c.decodeIfPresent(Double.self, forKey: .targetLUFS) ?? d.targetLUFS
+        ceilingDB = try c.decodeIfPresent(Double.self, forKey: .ceilingDB) ?? d.ceilingDB
+        bassDB = try c.decodeIfPresent(Double.self, forKey: .bassDB) ?? 0
+        presenceDB = try c.decodeIfPresent(Double.self, forKey: .presenceDB) ?? 0
+        airDB = try c.decodeIfPresent(Double.self, forKey: .airDB) ?? 0
+        width = try c.decodeIfPresent(Double.self, forKey: .width) ?? 1
+        monoBass = try c.decodeIfPresent(Bool.self, forKey: .monoBass) ?? true
+        compression = try c.decodeIfPresent(Double.self, forKey: .compression) ?? 0.3
+        warmthDB = try c.decodeIfPresent(Double.self, forKey: .warmthDB) ?? 0
+        lowMidCleanDB = try c.decodeIfPresent(Double.self, forKey: .lowMidCleanDB) ?? 0
+        harshnessDB = try c.decodeIfPresent(Double.self, forKey: .harshnessDB) ?? 0
+        vocalFocusDB = try c.decodeIfPresent(Double.self, forKey: .vocalFocusDB) ?? 0
+        bassWidth = try c.decodeIfPresent(Double.self, forKey: .bassWidth) ?? 0
+        punch = try c.decodeIfPresent(MasterPunch.self, forKey: .punch) ?? .balanced
+        recovery = try c.decodeIfPresent(Double.self, forKey: .recovery) ?? 0.5
+    }
+
+    /// Le tre versioni master, come punto di partenza.
+    enum Version: String, Codable, CaseIterable, Identifiable {
+        case open, modern, impact
+        var id: String { rawValue }
+        var title: String { rawValue.capitalized }
+        var detail: String {
+            switch self {
+            case .open: return "Più profondità, più respiro e meno pressione di loudness."
+            case .modern: return "La scelta di default: rifinitura, equilibrio e un suono moderno che funziona su sistemi diversi."
+            case .impact: return "L'opzione più densa per più punch, mordente ed energia."
+            }
+        }
+        var colorHex: UInt32 {
+            switch self {
+            case .open: return 0xB07CFF
+            case .modern: return 0xF6C453
+            case .impact: return 0xFF4D5E
+            }
+        }
+        var settings: MasterSettings {
+            switch self {
+            case .open:
+                return MasterSettings(targetLUFS: -12.5, ceilingDB: -1, airDB: 1, width: 1.08, compression: 0.2,
+                                      harshnessDB: 0.5, punch: .open, recovery: 0.7)
+            case .modern:
+                return MasterSettings(targetLUFS: -10.5, ceilingDB: -1, bassDB: 0.5, presenceDB: 0.5, airDB: 1, width: 1.03,
+                                      compression: 0.4, lowMidCleanDB: 0.5, harshnessDB: 0.5, punch: .balanced, recovery: 0.5)
+            case .impact:
+                return MasterSettings(targetLUFS: -9, ceilingDB: -0.8, bassDB: 1.5, presenceDB: 1, airDB: 1, width: 1.05,
+                                      compression: 0.65, lowMidCleanDB: 1, harshnessDB: 1, punch: .dense, recovery: 0.35)
+            }
+        }
+    }
 
     struct LoudnessTarget: Identifiable {
         let name: String
         let value: Double
-        var id: Double { value }
+        let ceiling: Double
+        var id: String { name }
     }
 
     static let loudnessTargets: [LoudnessTarget] = [
-        .init(name: "Apple Music −16", value: -16), .init(name: "Spotify / YouTube −14", value: -14),
-        .init(name: "Forte −11", value: -11), .init(name: "Molto forte −9", value: -9), .init(name: "Club −8", value: -8),
+        .init(name: "Bilanciato", value: -11.2, ceiling: -1),
+        .init(name: "Streaming sicuro", value: -14, ceiling: -1),
+        .init(name: "Streaming forte", value: -10.5, ceiling: -1.5),
+        .init(name: "Apple Music", value: -16, ceiling: -1),
+        .init(name: "Club / DJ", value: -8, ceiling: -0.75),
     ]
 }
 
@@ -41,6 +121,8 @@ struct MasterSettings: Codable, Equatable {
 final class MasterProcessor {
     let sr: Double
     private var bass = Biquad(), presence = Biquad(), air = Biquad(), sideHP = Biquad()
+    private var warmth = Biquad(), lowMid = Biquad(), harsh = Biquad(), focus = Biquad()
+    private var bassWidth = 0.0
     private var settings = MasterSettings()
     private var makeup = 1.0
     private var inputLUFS = -20.0
@@ -53,7 +135,8 @@ final class MasterProcessor {
     private var compGain = 1.0
     private var threshold = -20.0
     private var ratio = 2.0
-    private let detCoef: Double, attCoef: Double, relCoef: Double
+    private let detCoef: Double
+    private var attCoef: Double, relCoef: Double
 
     // limiter con anticipo
     private let lookahead: Int
@@ -67,7 +150,7 @@ final class MasterProcessor {
     private var hPos = 0
     private var dPos = 0
     private var limGain = 1.0
-    private let limRel: Double
+    private var limRel: Double
     private var ceiling = 0.89
     var limiterEnabled = true
 
@@ -98,16 +181,25 @@ final class MasterProcessor {
         bass.setCoefficients(.lowShelf(100, gainDB: s.bassDB, sr: sr))
         presence.setCoefficients(.peaking(3_000, q: 0.8, gainDB: s.presenceDB, sr: sr))
         air.setCoefficients(.highShelf(12_000, gainDB: s.airDB, sr: sr))
+        warmth.setCoefficients(.peaking(250, q: 0.7, gainDB: s.warmthDB, sr: sr))
+        lowMid.setCoefficients(.peaking(350, q: 1.0, gainDB: -s.lowMidCleanDB, sr: sr))
+        harsh.setCoefficients(.peaking(7_000, q: 1.2, gainDB: -s.harshnessDB, sr: sr))
+        focus.setCoefficients(.peaking(2_500, q: 1.0, gainDB: s.vocalFocusDB, sr: sr))
+        bassWidth = s.bassWidth
+        attCoef = exp(-1 / (s.punch.attack * sr))
+        relCoef = exp(-1 / (s.punch.release * sr))
+        limRel = 1 - exp(-1 / ((0.03 + 0.2 * s.recovery) * sr))
         width = s.width
         monoBass = s.monoBass
         threshold = inputLUFS + 8 - 12 * s.compression
-        ratio = 1 + 3 * s.compression
+        ratio = 1 + 3 * s.compression * s.punch.ratioScale
         makeup = dbToGain(makeupDB)
         ceiling = dbToGain(s.ceilingDB) * 0.98
     }
 
     func reset() {
         bass = Biquad(); presence = Biquad(); air = Biquad(); sideHP = .highPass(120, sr: sr)
+        warmth = Biquad(); lowMid = Biquad(); harsh = Biquad(); focus = Biquad()
         compEnv = 0; compGain = 1; limGain = 1; dPos = 0; curMin = 1; bPos = 0; tPos = 0; hPos = 0
         for i in delayL.indices { delayL[i] = 0; delayR[i] = 0 }
         for i in targets.indices { targets[i] = 1 }
@@ -124,11 +216,18 @@ final class MasterProcessor {
         var x = bass.left(Double(l)), y = bass.right(Double(r))
         x = presence.left(x); y = presence.right(y)
         x = air.left(x); y = air.right(y)
+        x = warmth.left(x); y = warmth.right(y)
+        x = lowMid.left(x); y = lowMid.right(y)
+        x = harsh.left(x); y = harsh.right(y)
 
         // M/S
-        let m = (x + y) * 0.5
+        var m = (x + y) * 0.5
         var s = (x - y) * 0.5
-        if monoBass { s = sideHP.left(s) }
+        if monoBass {
+            let h = sideHP.left(s)
+            s = h + bassWidth * (s - h)
+        }
+        m = focus.left(m)
         s *= width
         x = m + s; y = m - s
 

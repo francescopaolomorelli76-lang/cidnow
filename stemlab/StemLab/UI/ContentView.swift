@@ -82,9 +82,7 @@ struct WelcomeDetail: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Image(systemName: "waveform.badge.plus")
-                .font(.system(size: 64, weight: .light))
-                .foregroundStyle(Theme.accent)
+            LogoView(size: 120)
             VStack(spacing: 8) {
                 Text("Separa qualsiasi brano")
                     .font(.largeTitle.bold())

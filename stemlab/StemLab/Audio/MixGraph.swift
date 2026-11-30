@@ -13,6 +13,8 @@ final class MixGraph {
         let eq = AVAudioUnitEQ(numberOfBands: 6)
         let dyn = AVAudioUnitEffect(audioComponentDescription: MixGraph.desc(kAudioUnitSubType_DynamicsProcessor))
         let sat = AVAudioUnitDistortion()
+        let fx: AVAudioUnitEffect
+        let kernel: StripKernel
         let out = AVAudioMixerNode()
         var toBus: AVAudioMixingDestination?
         var toReverb: AVAudioMixingDestination?
@@ -27,6 +29,10 @@ final class MixGraph {
     let delayIn = AVAudioMixerNode()
     let delay = AVAudioUnitDelay()
     let limiter = AVAudioUnitEffect(audioComponentDescription: MixGraph.desc(kAudioUnitSubType_PeakLimiter))
+    let hub: SidechainHub
+    private let reverbDuck: (AVAudioUnitEffect, StripKernel)
+    private let delayDuck: (AVAudioUnitEffect, StripKernel)
+    private let monoNode: (AVAudioUnitEffect, StripKernel)
     let totalFrames: AVAudioFramePosition
     private var reverbStyle: ReverbStyle?
 
@@ -38,11 +44,19 @@ final class MixGraph {
     init(engine: AVAudioEngine, files: [(UUID, URL)]) throws {
         self.engine = engine
         let fmt = AudioIO.workingFormat
+        let hub = SidechainHub()
+        self.hub = hub
+        reverbDuck = StripFXUnit.makeNode()
+        delayDuck = StripFXUnit.makeNode()
+        monoNode = StripFXUnit.makeNode()
+        for k in [reverbDuck.1, delayDuck.1, monoNode.1] { k.hub = hub }
         var total: AVAudioFramePosition = 0
         for (id, url) in files {
             let f = try AVAudioFile(forReading: url)
             total = max(total, f.length)
-            strips.append(Strip(id: id, file: f))
+            let (fxNode, kernel) = StripFXUnit.makeNode()
+            kernel.hub = hub
+            strips.append(Strip(id: id, file: f, fx: fxNode, kernel: kernel))
         }
         totalFrames = total
 
@@ -50,23 +64,30 @@ final class MixGraph {
         engine.attach(reverb)
         engine.attach(delay)
         engine.attach(limiter)
+        for n in [reverbDuck.0, delayDuck.0, monoNode.0] { engine.attach(n) }
         engine.connect(reverbIn, to: reverb, format: fmt)
         engine.connect(delayIn, to: delay, format: fmt)
-        engine.connect(reverb, to: bus, format: fmt)
-        engine.connect(delay, to: bus, format: fmt)
+        // riverbero e delay passano da un inserto che li abbassa mentre canta la voce principale
+        engine.connect(reverb, to: reverbDuck.0, format: fmt)
+        engine.connect(delay, to: delayDuck.0, format: fmt)
+        engine.connect(reverbDuck.0, to: bus, format: fmt)
+        engine.connect(delayDuck.0, to: bus, format: fmt)
         engine.connect(bus, to: limiter, format: fmt)
-        engine.connect(limiter, to: engine.mainMixerNode, format: fmt)
+        // controllo mono a valle del limiter
+        engine.connect(limiter, to: monoNode.0, format: fmt)
+        engine.connect(monoNode.0, to: engine.mainMixerNode, format: fmt)
         reverb.wetDryMix = 100
         delay.wetDryMix = 100
         delay.lowPassCutoff = 7_000
 
         for i in strips.indices {
             let s = strips[i]
-            for n in [s.player, s.eq, s.dyn, s.sat, s.out] as [AVAudioNode] { engine.attach(n) }
+            for n in [s.player, s.eq, s.dyn, s.sat, s.fx, s.out] as [AVAudioNode] { engine.attach(n) }
             engine.connect(s.player, to: s.eq, format: fmt)
             engine.connect(s.eq, to: s.dyn, format: fmt)
             engine.connect(s.dyn, to: s.sat, format: fmt)
-            engine.connect(s.sat, to: s.out, format: fmt)
+            engine.connect(s.sat, to: s.fx, format: fmt)
+            engine.connect(s.fx, to: s.out, format: fmt)
             let bBus = bus.nextAvailableInputBus
             let bRev = reverbIn.nextAvailableInputBus
             let bDel = delayIn.nextAvailableInputBus
@@ -98,6 +119,7 @@ final class MixGraph {
 
     func apply(_ state: MixState) {
         let byID = Dictionary(uniqueKeysWithValues: state.tracks.map { ($0.id, $0) })
+        let sources = MixResolver.sidechainSources(state)
         for s in strips {
             guard let t = byID[s.id] else { continue }
             let r = MixResolver.resolve(t, in: state)
@@ -119,6 +141,11 @@ final class MixGraph {
             set(s.dyn, kDynamicsProcessorParam_ExpansionRatio, r.gate ? 8 : 1)
             set(s.dyn, kDynamicsProcessorParam_ExpansionThreshold, max(-80, r.threshold - 30))
 
+            var fx = r.fx
+            if s.id == sources.kick { fx.publishKey = .kick }
+            if s.id == sources.vocal { fx.publishKey = .vocal }
+            s.kernel.params = fx
+
             s.sat.bypass = r.saturation < 0.01
             s.sat.wetDryMix = Float(r.saturation * 35)
 
@@ -127,6 +154,14 @@ final class MixGraph {
             s.toReverb?.volume = Float(r.reverbSend)
             s.toDelay?.volume = Float(r.delaySend)
         }
+        var duck = StripFXParams()
+        duck.duckKey = state.duckReturns && sources.vocal != nil ? .vocal : .none
+        duck.duckDB = state.duckReturns ? 6 : 0
+        reverbDuck.1.params = duck
+        delayDuck.1.params = duck
+        var mono = StripFXParams()
+        mono.width = state.monoCheck ? 0 : 1
+        monoNode.1.params = mono
         let busSettings = MixResolver.bus(state)
         if reverbStyle != busSettings.reverbStyle {
             reverbStyle = busSettings.reverbStyle
@@ -146,10 +181,11 @@ final class MixGraph {
 
     /// Rendering offline di tutto il mix.
     static func render(state: MixState, files: [(UUID, URL)], to dst: URL, settings: [String: Any],
-                       progress: ((Double) -> Void)? = nil) throws {
+                       limiter: Bool = true, progress: ((Double) -> Void)? = nil) throws {
         let engine = AVAudioEngine()
         let graph = try MixGraph(engine: engine, files: files)
         graph.apply(state)
+        graph.limiter.bypass = !limiter
         try engine.enableManualRenderingMode(.offline, format: AudioIO.workingFormat, maximumFrameCount: 4096)
         try engine.start()
         for s in graph.strips {
@@ -170,7 +206,7 @@ final class MixGraph {
             let n = AVAudioFrameCount(min(Int64(buffer.frameCapacity), left))
             switch try engine.renderOffline(n, to: buffer) {
             case .success:
-                Exporter.clip(buffer)
+                if limiter { Exporter.clip(buffer) }
                 try out.write(from: buffer)
             case .insufficientDataFromInputNode, .cannotDoInCurrentContext:
                 continue

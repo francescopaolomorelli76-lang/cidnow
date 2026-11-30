@@ -20,6 +20,72 @@ final class MasteringSession {
             scheduleRecompute()
         }
     }
+    /// Versione di partenza attiva (Open / Modern / Impact) oppure una versione salvata.
+    private(set) var version: MasterSettings.Version? = .modern
+    private(set) var savedVersionName: String?
+    private(set) var savedVersions: [SavedMaster] = []
+    private(set) var chat: [(id: UUID, request: String, reply: String, before: MasterSettings)] = []
+
+    struct SavedMaster: Codable, Identifiable {
+        var id = UUID()
+        var name: String
+        var settings: MasterSettings
+    }
+
+    func selectVersion(_ v: MasterSettings.Version) {
+        version = v
+        savedVersionName = nil
+        settings = v.settings
+    }
+
+    func selectSaved(_ m: SavedMaster) {
+        version = nil
+        savedVersionName = m.name
+        settings = m.settings
+    }
+
+    /// Torna alle impostazioni della versione attiva.
+    func resetToVersion() {
+        if let v = version { settings = v.settings }
+        else if let m = savedVersions.first(where: { $0.name == savedVersionName }) { settings = m.settings }
+    }
+
+    func saveVersion(name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return }
+        savedVersions.removeAll { $0.name == n }
+        savedVersions.append(SavedMaster(name: n, settings: settings))
+        persistSaved()
+        version = nil
+        savedVersionName = n
+    }
+
+    func deleteSaved(_ id: UUID) {
+        savedVersions.removeAll { $0.id == id }
+        persistSaved()
+    }
+
+    private func persistSaved() {
+        if let d = try? JSONEncoder().encode(savedVersions) { UserDefaults.standard.set(d, forKey: "savedMasters") }
+    }
+
+    func send(_ text: String) {
+        let before = settings
+        var s = settings
+        let changes = MasterInstructions.apply(text, to: &s)
+        let reply = changes.isEmpty
+            ? "Non ho capito. Prova: «alza ancora un po' il basso», «alte più morbide», «voce più chiara», «master più ampio», «più forte», «più punch»."
+            : "Fatto: " + changes.joined(separator: " · ")
+        chat.append((UUID(), text, reply, before))
+        if !changes.isEmpty { settings = s }
+    }
+
+    func undoChat(_ id: UUID) {
+        guard let i = chat.firstIndex(where: { $0.id == id }) else { return }
+        settings = chat[i].before
+        chat.removeSubrange(i...)
+    }
+
     var matchLoudness = true { didSet { updateBypassGain() } }
     private(set) var referenceName: String?
     @ObservationIgnored private var inputProfile: ReferenceMatch.Profile?
@@ -35,7 +101,11 @@ final class MasteringSession {
            let s = try? JSONDecoder().decode(MasterSettings.self, from: data) {
             settings = s
         } else {
-            settings = MasterSettings.styles[0].settings
+            settings = MasterSettings.Version.modern.settings
+        }
+        if let d = UserDefaults.standard.data(forKey: "savedMasters"),
+           let list = try? JSONDecoder().decode([SavedMaster].self, from: d) {
+            savedVersions = list
         }
     }
 
@@ -145,7 +215,7 @@ final class MasteringSession {
         exportProgress = 0
         exported = nil
         let s = settings, mk = makeupDB
-        let name = Exporter.safeName(title ?? "Master")
+        let name = Exporter.safeName(title ?? "Master") + " - " + (version?.title ?? savedVersionName ?? "Master")
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) { () -> (URL, LoudnessReport) in
@@ -156,7 +226,7 @@ final class MasteringSession {
                     }
                     let measured = out.measure()
                     let url = Exporter.exportsRoot().appendingPathComponent(
-                        "\(name) - Master \(Int(s.targetLUFS)) LUFS.\(format.fileExtension)")
+                        "\(name) \(String(format: "%.1f", s.targetLUFS)) LUFS.\(format.fileExtension)")
                     try out.write(to: url, settings: format.settings)
                     return (url, measured)
                 }.value

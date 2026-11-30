@@ -58,6 +58,7 @@ struct LibraryView: View {
         .navigationTitle("StemLab")
         .toolbar {
             #if os(iOS)
+            ToolbarItem(placement: .topBarLeading) { LogoView(size: 30) }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
             }

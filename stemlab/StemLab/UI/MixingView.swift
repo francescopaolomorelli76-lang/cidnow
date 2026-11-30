@@ -459,6 +459,17 @@ private struct TrackStrip: View {
                     SliderRow(title: "Mandata delay (a tempo)", value: t.delaySend, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
                     SliderRow(title: "Carattere analogico", value: t.saturation, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
                     Toggle("Noise gate", isOn: t.gate)
+                    SliderRow(title: "De-esser", value: t.deEss, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                    SliderRow(title: "Ampiezza (bassi al centro)", value: t.width, range: 0...2, step: 0.05, format: "%.0f%%", scale: 100)
+                    Toggle("Inverti la fase", isOn: t.invertPhase)
+                    Picker("Modulazione", selection: t.modulation) {
+                        ForEach(ModulationType.allCases) { Text($0.title).tag($0) }
+                    }
+                    if t.wrappedValue.modulation != .none {
+                        SliderRow(title: "Quantità", value: t.modMix, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                        SliderRow(title: "Velocità", value: t.modRate, range: 0.25...4, step: 0.05, format: "×%.2f")
+                    }
+                    SliderRow(title: "Si abbassa sulla cassa", value: t.duckByKick, range: 0...10, step: 0.5, format: "%.1f dB")
                     HStack {
                         Spacer()
                         Button("Rimuovi traccia", role: .destructive) { session.remove(id) }.font(.caption)
@@ -529,6 +540,7 @@ private struct PitchRow: View {
                 Text(draft.strength < 0.5 ? "Naturale" : (draft.strength < 0.85 ? "Moderna, controllata" : "Effetto marcato"))
                     .font(.caption2).foregroundStyle(Theme.textDim)
                 SliderRow(title: "Fluidità", value: $draft.smoothness, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                FixSpotsEditor(spots: $draft.spots, defaultStrength: draft.strength)
                 if draft != track.pitch {
                     Button("Applica l'intonazione") { session.setPitch(track.id, draft) }
                         .buttonStyle(.borderedProminent)
@@ -551,6 +563,11 @@ private struct MixExtrasCard: View {
     var body: some View {
         @Bindable var session = session
         VStack(alignment: .leading, spacing: 12) {
+            Picker("Genere", selection: Binding(get: { session.state.genre }, set: { session.setGenre($0) })) {
+                ForEach(Genre.allCases) { Text($0.title).tag($0) }
+            }
+            Toggle("Riverbero e delay si fanno da parte quando canta la voce", isOn: $session.state.duckReturns)
+            Toggle("Controllo mono", isOn: $session.state.monoCheck)
             Picker("Stile del riverbero", selection: $session.state.reverbStyle) {
                 ForEach(ReverbStyle.allCases) { Text($0.title).tag($0) }
             }
@@ -633,8 +650,44 @@ private struct MixExportCard: View {
         }
         .buttonStyle(.bordered)
         Button {
-            session.export(format: .wav24) { url in router.sendToMastering(url) }
-        } label: { Label("Invia al mastering", systemImage: "dial.medium") }
+            session.exportForMastering { url, version in router.sendToMastering(url, version: version) }
+        } label: { Label("Masterizza «\(session.state.direction.title)»", systemImage: "dial.medium") }
             .buttonStyle(.borderedProminent)
+    }
+}
+
+/// Punti da correggere con un'intensità propria (il resto della voce usa l'intensità generale).
+private struct FixSpotsEditor: View {
+    @Environment(MixSession.self) private var session
+    @Binding var spots: [PitchCorrection.FixSpot]
+    let defaultStrength: Double
+
+    var body: some View {
+        DisclosureGroup("Punti da correggere (\(spots.count))") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Metti un loop A-B sulla frase e aggiungila: avrà la sua intensità.")
+                    .font(.caption).foregroundStyle(Theme.textDim)
+                ForEach($spots) { $spot in
+                    VStack(alignment: .leading) {
+                        HStack {
+                            Text("\(spot.start.timeString) → \(spot.end.timeString)").font(.caption.monospacedDigit())
+                            Spacer()
+                            Button(role: .destructive) { spots.removeAll { $0.id == spot.id } } label: { Image(systemName: "trash") }
+                                .font(.caption)
+                        }
+                        SliderRow(title: "Intensità", value: $spot.strength, range: 0...1, step: 0.05, format: "%.0f%%", scale: 100)
+                    }
+                }
+                Button {
+                    if let p = session.player {
+                        let a = p.loopStart ?? max(0, p.position - 2)
+                        let b = p.loopEnd ?? (a + 4)
+                        spots.append(.init(start: a, end: b, strength: min(1, defaultStrength + 0.3)))
+                    }
+                } label: { Label("Aggiungi la sezione in loop", systemImage: "plus") }
+                    .font(.caption)
+            }
+        }
+        .font(.subheadline)
     }
 }

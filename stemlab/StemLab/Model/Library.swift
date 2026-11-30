@@ -281,7 +281,12 @@ final class Library {
         p.stems = estimator.stems
         p.mix = Dictionary(uniqueKeysWithValues: p.stems.map { ($0, StemMix()) })
 
-        // 4. Metronomo e forme d'onda
+        // 4. Accordi (dalla base senza voce, se disponibile)
+        report("Ricerca degli accordi…", 0.955)
+        let chordSource = p.stems.contains(.instrumental) ? stemsDir.appendingPathComponent("instrumental.caf") : original
+        p.chords = try? ChordDetector.detect(chordSource, bpm: p.bpm, offset: p.beatOffset)
+
+        // 5. Metronomo e forme d'onda
         report("Metronomo…", 0.96)
         if let bpm = p.bpm {
             try ClickTrack.write(to: folder.appendingPathComponent("click.caf"), duration: p.duration,

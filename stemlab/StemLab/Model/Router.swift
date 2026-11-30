@@ -9,10 +9,13 @@ final class Router {
     var tab: Tab = .separator
     /// File da aprire nel mastering.
     var masterInput: URL?
+    /// Versione master consigliata per il file in arrivo (dal mixaggio).
+    var masterVersion: MasterSettings.Version?
     /// File da aggiungere a una nuova sessione di mixaggio.
     var mixInput: [URL]?
 
-    func sendToMastering(_ url: URL) {
+    func sendToMastering(_ url: URL, version: MasterSettings.Version? = nil) {
+        masterVersion = version
         masterInput = url
         tab = .mastering
     }

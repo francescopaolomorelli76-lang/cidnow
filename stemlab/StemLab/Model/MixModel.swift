@@ -15,11 +15,11 @@ enum MixGroup: String, Codable, CaseIterable, Identifiable {
     }
     var colorHex: UInt32 {
         switch self {
-        case .vocals: return 0xF5B76E
-        case .drums: return 0x56A8F2
-        case .bass: return 0xA98BF2
-        case .instruments: return 0x4DD0A4
-        case .fx: return 0xE08BC4
+        case .vocals: return 0xFFC15E
+        case .drums: return 0xFF5D73
+        case .bass: return 0xB07CFF
+        case .instruments: return 0xFF9B5E
+        case .fx: return 0xE45CF0
         }
     }
 }
@@ -51,9 +51,9 @@ enum MixDirection: String, Codable, CaseIterable, Identifiable {
     }
     var colorHex: UInt32 {
         switch self {
-        case .clarity: return 0x4DD0A4
-        case .punch: return 0xF5B76E
-        case .space: return 0xB08BF2
+        case .clarity: return 0xF6C453
+        case .punch: return 0xFF4D5E
+        case .space: return 0xB07CFF
         }
     }
 }
@@ -96,9 +96,72 @@ enum ReverbStyle: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Generi: spostano i livelli di riferimento dei ruoli (Auto = nessuno spostamento).
+enum Genre: String, Codable, CaseIterable, Identifiable {
+    case auto, pop, rock, hiphop, trap, rnb, edm, house, techno, indie, metal, punk, folk, songwriter, jazz, blues, country, latin, ambient
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .auto: return "Auto"
+        case .pop: return "Pop"
+        case .rock: return "Rock"
+        case .hiphop: return "Hip hop"
+        case .trap: return "Trap"
+        case .rnb: return "R&B"
+        case .edm: return "EDM"
+        case .house: return "House"
+        case .techno: return "Techno"
+        case .indie: return "Indie"
+        case .metal: return "Metal"
+        case .punk: return "Punk"
+        case .folk: return "Folk / acustico"
+        case .songwriter: return "Cantautorato"
+        case .jazz: return "Jazz"
+        case .blues: return "Blues"
+        case .country: return "Country"
+        case .latin: return "Reggaeton / latin"
+        case .ambient: return "Ambient / cinematico"
+        }
+    }
+
+    /// dB da aggiungere al livello di riferimento del ruolo.
+    func offset(_ r: MixTrack.Role) -> Double {
+        switch (self, r.group) {
+        case (.hiphop, .drums), (.trap, .drums), (.latin, .drums): return r == .kick ? 2.5 : 1
+        case (.hiphop, .bass), (.trap, .bass), (.latin, .bass): return 2.5
+        case (.hiphop, .vocals), (.trap, .vocals), (.rnb, .vocals): return 1
+        case (.edm, .drums), (.house, .drums), (.techno, .drums): return r == .kick ? 3 : 1
+        case (.edm, .bass), (.house, .bass), (.techno, .bass): return 2
+        case (.techno, .vocals): return -2
+        case (.edm, .instruments), (.house, .instruments): return r == .synth ? 1.5 : 0
+        case (.rock, .instruments), (.metal, .instruments), (.punk, .instruments): return r == .guitar ? 2 : 0
+        case (.rock, .drums), (.metal, .drums), (.punk, .drums): return 1
+        case (.metal, .vocals): return -1
+        case (.folk, .drums), (.songwriter, .drums), (.jazz, .drums), (.country, .drums): return -2.5
+        case (.folk, .vocals), (.songwriter, .vocals), (.country, .vocals): return 1.5
+        case (.folk, .instruments), (.songwriter, .instruments), (.country, .instruments), (.blues, .instruments): return 1
+        case (.jazz, .instruments): return 1.5
+        case (.ambient, .instruments): return 2
+        case (.ambient, .drums): return -3
+        case (.ambient, .vocals): return -1
+        default: return 0
+        }
+    }
+
+    /// Direzione consigliata quando si sceglie il genere.
+    var suggested: MixDirection {
+        switch self {
+        case .rock, .metal, .punk, .hiphop, .trap, .edm, .house, .techno, .latin: return .punch
+        case .ambient, .folk, .jazz: return .space
+        default: return .clarity
+        }
+    }
+}
+
 /// Regolazioni di gruppo (si sommano a quelle delle tracce).
 struct GroupSettings: Codable, Hashable {
     var gainDB = 0.0
+    var width = 1.0
     var comp = 0.5
     var reverb = 0.5
     var muted = false
@@ -222,6 +285,14 @@ struct MixTrack: Codable, Identifiable, Hashable {
     var delaySend = 0.0
     var saturation = 0.0
     var gate = false
+    var width = 1.0
+    var invertPhase = false
+    var deEss = 0.0
+    var modulation: ModulationType = .none
+    var modMix = 0.3
+    var modRate = 1.0
+    /// dB di abbassamento a ogni colpo di cassa (sidechain)
+    var duckByKick = 0.0
     var loudness: Double?
     var peakDB: Double?
     var pitch = PitchCorrection()
@@ -237,6 +308,11 @@ struct MixState: Codable, Hashable {
     var balance: BalanceMode = .rebuilt
     var masterDB = 0.0
     var reverbStyle: ReverbStyle = .auto
+    var genre: Genre = .auto
+    /// Riverbero e delay si abbassano mentre canta la voce principale.
+    var duckReturns = true
+    /// Ascolto in mono (controllo di compatibilità).
+    var monoCheck = false
     var bpm: Double?
     var key: MusicalKey?
 
@@ -264,6 +340,7 @@ struct ResolvedTrack {
     var saturation: Double  // 0…1
     var reverbSend: Double  // 0…1
     var delaySend: Double   // 0…1
+    var fx: StripFXParams
 }
 
 struct ResolvedBus {
@@ -345,7 +422,17 @@ enum MixResolver {
             gate: t.gate,
             saturation: sat,
             reverbSend: reverb,
-            delaySend: delay)
+            delaySend: delay,
+            fx: StripFXParams(
+                invertPhase: t.invertPhase,
+                width: max(0, min(2, t.width * g.width * (s.direction == .space && t.role.group != .bass ? 1.15 : 1))),
+                deEss: t.deEss,
+                modulation: t.modulation,
+                modMix: t.modMix,
+                modRate: t.modRate,
+                duckKey: t.duckByKick > 0 ? .kick : .none,
+                duckDB: t.duckByKick * (s.direction == .punch ? 1.4 : 1),
+                publishKey: .none))
     }
 
     static func bus(_ s: MixState) -> ResolvedBus {
@@ -372,9 +459,10 @@ enum MixResolver {
         case .rebuilt:
             for i in s.tracks.indices {
                 let l = s.tracks[i].loudness ?? -70
-                s.tracks[i].autoGainDB = l > -60 ? max(-24, min(18, s.tracks[i].role.target - l)) : 0
+                let target = s.tracks[i].role.target + s.genre.offset(s.tracks[i].role)
+                s.tracks[i].autoGainDB = l > -60 ? max(-24, min(18, target - l)) : 0
             }
-            let energy = audible.reduce(0.0) { $0 + pow(10, $1.role.target / 10) }
+            let energy = audible.reduce(0.0) { $0 + pow(10, ($1.role.target + s.genre.offset($1.role)) / 10) }
             let predicted = energy > 0 ? 10 * log10(energy) : -16
             s.masterDB = max(-12, min(6, -16 - predicted))
         case .yours:
@@ -405,6 +493,16 @@ enum MixResolver {
             case .instruments: t.comp = 0.35; t.reverbSend = 0.15
             case .fx: t.comp = 0.1; t.reverbSend = 0.2
             }
+            t.deEss = t.role.group == .vocals ? 0.4 : 0
+            t.invertPhase = false
+            t.modulation = .none
+            switch t.role {
+            case .backing: t.width = 1.25
+            case .guitar, .keys, .synth, .other: t.width = 1.15
+            case .bass, .kick: t.width = 0.6
+            default: t.width = 1
+            }
+            t.duckByKick = 0
             let words = Set(t.name.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
             if !words.isDisjoint(with: ["l", "left", "sx", "sinistra"]) {
                 t.pan = -0.6
@@ -420,6 +518,17 @@ enum MixResolver {
             }
             s.tracks[i] = t
         }
+        // Il basso cede il passo a ogni colpo di cassa (se c'è una cassa o una batteria da cui ascoltarla).
+        if s.tracks.contains(where: { $0.role == .kick || $0.role == .drums }) {
+            for i in s.tracks.indices where s.tracks[i].role == .bass { s.tracks[i].duckByKick = 3 }
+        }
         applyBalance(&s)
+    }
+
+    /// Quale traccia fa da sorgente per la cassa e per la voce principale.
+    static func sidechainSources(_ s: MixState) -> (kick: UUID?, vocal: UUID?) {
+        let kick = s.tracks.first { $0.role == .kick }?.id ?? s.tracks.first { $0.role == .drums }?.id
+        let vocal = s.tracks.first { $0.role == .vocals }?.id
+        return (kick, vocal)
     }
 }

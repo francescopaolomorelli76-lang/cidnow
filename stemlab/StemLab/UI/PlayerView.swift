@@ -63,6 +63,9 @@ private struct PlayerContent: View {
                     }
                 }
                 TransportView(mixer: mixer)
+                if let chords = project.chords, !chords.isEmpty {
+                    ChordsCard(chords: chords, mixer: mixer)
+                }
                 PracticePanel(project: project, mixer: mixer)
                 if project.isMono {
                     Label("Il file è mono: la separazione della voce funziona meglio con brani stereo.",
@@ -180,7 +183,7 @@ private struct PlayerContent: View {
         var list = [
             Preset(id: "Brano completo", icon: "music.note", audible: all),
             Preset(id: "Solo voce", icon: "music.mic", audible: [.vocals]),
-            Preset(id: "Karaoke", icon: "music.mic.circle", audible: all.subtracting([.vocals])),
+            Preset(id: "Strumentale", icon: "music.mic.circle", audible: all.subtracting([.vocals])),
         ]
         if all.contains(.drums) && all.contains(.bass) {
             list.append(Preset(id: "Batteria + basso", icon: "burst", audible: [.drums, .bass]))

@@ -216,6 +216,24 @@ final class StereoAudio: @unchecked Sendable {
         }
     }
 
+    /// Scrittura senza clip (per i file float destinati al mastering).
+    func writeUnclipped(to url: URL, settings: [String: Any]) throws {
+        let out = try AudioIO.makeWriter(url, settings: settings)
+        let fmt = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
+        var pos = 0
+        while pos < count {
+            let n = min(1 << 16, count - pos)
+            guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(n)) else {
+                throw AudioIOError.cannotCreateBuffer
+            }
+            buf.frameLength = AVAudioFrameCount(n)
+            buf.floatChannelData![0].update(from: left + pos, count: n)
+            buf.floatChannelData![1].update(from: right + pos, count: n)
+            try out.write(from: buf)
+            pos += n
+        }
+    }
+
     func measure(truePeak: Bool = true) -> LoudnessReport {
         let m = LoudnessMeter(sampleRate: sampleRate, truePeak: truePeak)
         m.process(left, right, count: count)
