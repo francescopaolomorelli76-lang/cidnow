@@ -1,20 +1,21 @@
 import SwiftUI
 
 struct LibraryView: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     @Binding var selection: UUID?
     @Binding var showSettings: Bool
     @State private var renaming: Project?
     @State private var newTitle = ""
 
     var body: some View {
-        @Bindable var library = library
         List(selection: $selection) {
             Section {
                 ImportCard()
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    #if os(iOS)
                     .listRowSeparator(.hidden)
+                    #endif
             }
 
             if !library.jobs.isEmpty {
@@ -53,7 +54,7 @@ struct LibraryView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
+        .hideListBackground()
         .background(AppBackground())
         .navigationTitle("StemLab")
         .toolbar {
@@ -68,15 +69,10 @@ struct LibraryView: View {
             }
             #endif
         }
-        .alert("Rinomina", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Titolo", text: $newTitle)
-            Button("Salva") {
-                if let p = renaming, !newTitle.trimmingCharacters(in: .whitespaces).isEmpty {
-                    library.update(p.id) { $0.title = newTitle }
-                }
-                renaming = nil
-            }
-            Button("Annulla", role: .cancel) { renaming = nil }
+        .namePrompt("Rinomina", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+                    text: $newTitle, placeholder: "Titolo") { title in
+            if let p = renaming { library.update(p.id) { $0.title = title } }
+            renaming = nil
         }
     }
 
@@ -93,10 +89,9 @@ struct LibraryView: View {
 
 /// Riquadro per avviare una nuova separazione.
 struct ImportCard: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
 
     var body: some View {
-        @Bindable var library = library
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: "wand.and.stars")
@@ -133,8 +128,8 @@ struct ImportCard: View {
 }
 
 struct JobRow: View {
-    let job: Job
-    @Environment(Library.self) private var library
+    @ObservedObject var job: Job
+    @EnvironmentObject private var library: Library
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

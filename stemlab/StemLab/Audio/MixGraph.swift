@@ -1,6 +1,6 @@
 import AVFoundation
 import AudioToolbox
-import Observation
+import Combine
 
 /// Grafo audio del mixaggio. Per traccia: lettore → EQ (passa-alto, passa-basso, bassi, medi, presenza, aria)
 /// → compressore/gate → carattere analogico → canale (pan, mute) → bus + mandate a riverbero e delay.
@@ -224,20 +224,19 @@ final class MixGraph {
 
 /// Lettore del mixaggio in tempo reale (con loop di una sezione).
 @MainActor
-@Observable
-final class MixPlayer {
-    private(set) var isPlaying = false
-    private(set) var position: Double = 0
+final class MixPlayer: ObservableObject {
+    @Published private(set) var isPlaying = false
+    @Published private(set) var position: Double = 0
     let duration: Double
-    var loopEnabled = false
-    var loopStart: Double?
-    var loopEnd: Double?
+    @Published var loopEnabled = false
+    @Published var loopStart: Double?
+    @Published var loopEnd: Double?
 
     private let engine = AVAudioEngine()
     private let graph: MixGraph
-    @ObservationIgnored private var startFrame: AVAudioFramePosition = 0
-    @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var generation = 0
+    private var startFrame: AVAudioFramePosition = 0
+    private var timer: Timer?
+    private var generation = 0
     private let sr = AudioIO.sampleRate
 
     init(state: MixState, files: [(UUID, URL)]) throws {

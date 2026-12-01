@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PlayerView: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     let projectID: UUID
     @State private var mixer: MixerEngine?
     @State private var loadError: String?
@@ -12,8 +12,7 @@ struct PlayerView: View {
             if let project = library.project(projectID), let mixer {
                 PlayerContent(project: project, mixer: mixer, showExport: $showExport)
             } else if let loadError {
-                ContentUnavailableView("Impossibile aprire il brano", systemImage: "exclamationmark.triangle",
-                                       description: Text(loadError))
+                EmptyStateView(title: "Impossibile aprire il brano", systemImage: "exclamationmark.triangle", message: loadError)
             } else {
                 ProgressView()
             }
@@ -30,7 +29,7 @@ struct PlayerView: View {
         .sheet(isPresented: $showExport) {
             if let project = library.project(projectID), let mixer {
                 ExportSheet(project: project, mix: mixer.mix)
-                    .environment(library)
+                    .environmentObject(library)
                     .preferredColorScheme(.dark)
             }
         }
@@ -38,11 +37,11 @@ struct PlayerView: View {
 }
 
 private struct PlayerContent: View {
-    @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var library: Library
+    @EnvironmentObject private var router: Router
     @State private var preparing = false
     let project: Project
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
     @Binding var showExport: Bool
     @State private var expanded: StemKind?
 
@@ -85,7 +84,6 @@ private struct PlayerContent: View {
             .frame(maxWidth: 920)
             .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
         .navigationTitle(project.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -101,7 +99,7 @@ private struct PlayerContent: View {
                 }
             }
         }
-        .onChange(of: mixer.mix) { _, newMix in
+        .onChange(of: mixer.mix) { newMix in
             library.update(project.id) { $0.mix = newMix }
         }
     }
@@ -195,7 +193,7 @@ private struct PlayerContent: View {
 
     private var presets: some View {
         let current = Set(mixer.kinds.filter { mixer.isAudible($0) })
-        return ScrollView(.horizontal) {
+        return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(presetList) { preset in
                     Chip(title: preset.id, systemImage: preset.icon, selected: current == preset.audible) {
@@ -210,7 +208,6 @@ private struct PlayerContent: View {
             }
             .padding(.vertical, 2)
         }
-        .scrollIndicators(.hidden)
     }
 }
 
@@ -238,7 +235,7 @@ func formatBPM(_ bpm: Double) -> String {
 struct StemRow: View {
     let kind: StemKind
     let peaks: [Float]
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
     @Binding var expanded: Bool
 
     var body: some View {
@@ -246,7 +243,7 @@ struct StemRow: View {
         let audible = mixer.isAudible(kind)
         VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+                Button { withAnimation(.smooth25) { expanded.toggle() } } label: {
                     HStack(spacing: 10) {
                         Image(systemName: kind.symbol)
                             .font(.system(size: 15, weight: .semibold))
@@ -351,7 +348,7 @@ struct ToggleSquare: View {
 }
 
 struct ClickRow: View {
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
 
     var body: some View {
         HStack(spacing: 10) {
@@ -374,7 +371,7 @@ struct ClickRow: View {
 }
 
 struct TransportView: View {
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
     @State private var scrubbing = false
     @State private var scrubValue: Double = 0
 

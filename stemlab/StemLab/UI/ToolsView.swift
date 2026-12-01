@@ -57,14 +57,31 @@ enum ToolKind: String, CaseIterable, Identifiable {
 }
 
 struct ToolsView: View {
+    @State private var open: ToolKind?
+
     var body: some View {
-        NavigationStack {
+        NavStack {
+            if let tool = open {
+                ToolRunnerView(tool: tool)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { open = nil } label: { Label("Strumenti", systemImage: "chevron.left") }
+                        }
+                    }
+            } else {
+                grid
+            }
+        }
+    }
+
+    private var grid: some View {
+        Group {
             ZStack {
                 AppBackground()
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                         ForEach(ToolKind.allCases) { tool in
-                            NavigationLink(value: tool) {
+                            Button { open = tool } label: {
                                 HStack(alignment: .top, spacing: 12) {
                                     Image(systemName: tool.symbol)
                                         .font(.title3)
@@ -92,15 +109,14 @@ struct ToolsView: View {
                 }
             }
             .navigationTitle("Strumenti")
-            .navigationDestination(for: ToolKind.self) { ToolRunnerView(tool: $0) }
         }
     }
 }
 
 struct ToolRunnerView: View {
     let tool: ToolKind
-    @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var library: Library
+    @EnvironmentObject private var router: Router
     @State private var importing = false
     @State private var running = false
     @State private var lines: [(String, String)] = []
@@ -165,7 +181,7 @@ struct ToolRunnerView: View {
                             Image(systemName: url.pathExtension == "mid" ? "pianokeys" : "waveform").foregroundStyle(Theme.cyan)
                             Text(url.lastPathComponent).lineLimit(2)
                             Spacer()
-                            ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                            ShareButton(url)
                         }
                         .card(padding: 12)
                         if url.pathExtension != "mid" {

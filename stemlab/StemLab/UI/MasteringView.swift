@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MasteringView: View {
-    @Environment(MasteringSession.self) private var session
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var session: MasteringSession
+    @EnvironmentObject private var router: Router
     @State private var importing = false
     @State private var importingReference = false
     @AppStorage("masterFormat") private var format: ExportFormat = .wav24
@@ -12,7 +12,7 @@ struct MasteringView: View {
     @State private var versionName = ""
 
     var body: some View {
-        NavigationStack {
+        NavStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -47,13 +47,11 @@ struct MasteringView: View {
         .fileImporter(isPresented: $importingReference, allowedContentTypes: ContentView.importTypes) { result in
             if case .success(let url) = result { session.loadReference(url) }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first(where: \.isFileURL) else { return false }
-            session.load(url)
-            return true
+        .fileDrop { urls in
+            if let url = urls.first { session.load(url) }
         }
         .onAppear(perform: consumeRoute)
-        .onChange(of: router.masterInput) { _, _ in consumeRoute() }
+        .onChange(of: router.masterInput) { _ in consumeRoute() }
         .alert("Errore", isPresented: Binding(get: { session.error != nil }, set: { if !$0 { session.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(session.error ?? "") }
@@ -97,14 +95,7 @@ struct MasteringView: View {
                 MasterTransport(player: player)
             }
             if let input = session.inputReport, let player = session.player {
-                HStack(spacing: 10) {
-                    MeterTile(title: "Originale", value: String(format: "%.1f LUFS", input.integrated),
-                              detail: String(format: "TP %.1f dB", input.truePeak))
-                    MeterTile(title: "Ora", value: player.momentaryLUFS > -60 ? String(format: "%.1f LUFS", player.momentaryLUFS) : "—",
-                              detail: String(format: "picco %.1f dB", player.peakDB), highlight: !player.bypass)
-                    MeterTile(title: "Riduzione", value: String(format: "%.1f dB", min(0, player.reductionDB)),
-                              detail: session.computing ? "calcolo…" : String(format: "guadagno %+.1f dB", session.makeupDB))
-                }
+                MasterMeters(input: input, player: player, computing: session.computing, makeupDB: session.makeupDB)
             }
         }
         .card()
@@ -117,7 +108,7 @@ struct MasteringView: View {
                 ForEach(MasterSettings.Version.allCases) { v in
                     let color = Color(hex: v.colorHex)
                     let on = session.version == v
-                    Button { withAnimation(.snappy) { session.selectVersion(v) } } label: {
+                    Button { withAnimation(.smooth25) { session.selectVersion(v) } } label: {
                         VStack(spacing: 6) {
                             Image(systemName: v == .open ? "waveform" : (v == .modern ? "waveform.path" : "chart.bar.fill"))
                                 .foregroundStyle(color)
@@ -137,7 +128,7 @@ struct MasteringView: View {
                 Label("Versione salvata: \(name)", systemImage: "bookmark.fill").font(.subheadline).foregroundStyle(Theme.gold)
             }
             if !session.savedVersions.isEmpty {
-                ScrollView(.horizontal) {
+                ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(session.savedVersions) { m in
                             Chip(title: m.name, systemImage: "bookmark", selected: session.savedVersionName == m.name) { session.selectSaved(m) }
@@ -147,7 +138,6 @@ struct MasteringView: View {
                         }
                     }
                 }
-                .scrollIndicators(.hidden)
             }
             HStack {
                 Button { session.resetToVersion() } label: { Label("Reimposta", systemImage: "arrow.counterclockwise") }
@@ -158,15 +148,13 @@ struct MasteringView: View {
             .font(.subheadline)
         }
         .card()
-        .alert("Nome della versione", isPresented: $askingName) {
-            TextField("es. Radio, Live, Demo", text: $versionName)
-            Button("Salva") { session.saveVersion(name: versionName); versionName = "" }
-            Button("Annulla", role: .cancel) {}
+        .namePrompt("Nome della versione", isPresented: $askingName, text: $versionName, placeholder: "es. Radio, Live, Demo") { name in
+            session.saveVersion(name: name)
+            versionName = ""
         }
     }
 
     private var controlsCard: some View {
-        @Bindable var session = session
         return VStack(alignment: .leading, spacing: 14) {
             Picker("", selection: $advanced) {
                 Text("Avanzato").tag(true)
@@ -278,7 +266,7 @@ struct MasteringView: View {
                             .foregroundStyle(Theme.mint)
                     }
                     Spacer()
-                    ShareLink(item: result.url) { Image(systemName: "square.and.arrow.up") }
+                    ShareButton(result.url)
                 }
             }
         }
@@ -286,8 +274,26 @@ struct MasteringView: View {
     }
 }
 
+private struct MasterMeters: View {
+    let input: LoudnessReport
+    @ObservedObject var player: MasterPlayer
+    let computing: Bool
+    let makeupDB: Double
+
+    var body: some View {
+        HStack(spacing: 10) {
+            MeterTile(title: "Originale", value: String(format: "%.1f LUFS", input.integrated),
+                      detail: String(format: "TP %.1f dB", input.truePeak))
+            MeterTile(title: "Ora", value: player.momentaryLUFS > -60 ? String(format: "%.1f LUFS", player.momentaryLUFS) : "—",
+                      detail: String(format: "picco %.1f dB", player.peakDB), highlight: !player.bypass)
+            MeterTile(title: "Riduzione", value: String(format: "%.1f dB", min(0, player.reductionDB)),
+                      detail: computing ? "calcolo…" : String(format: "guadagno %+.1f dB", makeupDB))
+        }
+    }
+}
+
 struct MasterTransport: View {
-    @Bindable var player: MasterPlayer
+    @ObservedObject var player: MasterPlayer
     @State private var scrub: Double?
 
     var body: some View {
@@ -372,7 +378,7 @@ extension Text {
 }
 
 private struct MasterChatView: View {
-    @Environment(MasteringSession.self) private var session
+    @EnvironmentObject private var session: MasteringSession
     @State private var text = ""
 
     var body: some View {
@@ -392,14 +398,13 @@ private struct MasterChatView: View {
                 .padding(10)
                 .background(Theme.cardStrong, in: RoundedRectangle(cornerRadius: 12))
             }
-            ScrollView(.horizontal) {
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(["Alza ancora un po' il basso", "Alte più morbide", "Voce più chiara", "Master più ampio", "Più punch", "Più dinamica"], id: \.self) { s in
                         Chip(title: s) { session.send(s) }
                     }
                 }
             }
-            .scrollIndicators(.hidden)
             HStack {
                 TextField("Prova «alza ancora un po' il basso»", text: $text)
                     .textFieldStyle(.roundedBorder)

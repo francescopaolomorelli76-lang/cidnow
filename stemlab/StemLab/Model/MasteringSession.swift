@@ -1,19 +1,18 @@
 import Foundation
-import Observation
+import Combine
 
 @MainActor
-@Observable
-final class MasteringSession {
-    private(set) var title: String?
-    private(set) var audio: StereoAudio?
-    private(set) var player: MasterPlayer?
-    private(set) var inputReport: LoudnessReport?
-    private(set) var loading = false
-    private(set) var computing = false
-    private(set) var makeupDB: Double = 0
-    var error: String?
+final class MasteringSession: ObservableObject {
+    @Published private(set) var title: String?
+    @Published private(set) var audio: StereoAudio?
+    @Published private(set) var player: MasterPlayer?
+    @Published private(set) var inputReport: LoudnessReport?
+    @Published private(set) var loading = false
+    @Published private(set) var computing = false
+    @Published private(set) var makeupDB: Double = 0
+    @Published var error: String?
 
-    var settings: MasterSettings {
+    @Published var settings: MasterSettings {
         didSet {
             guard settings != oldValue else { return }
             save()
@@ -21,10 +20,10 @@ final class MasteringSession {
         }
     }
     /// Versione di partenza attiva (Open / Modern / Impact) oppure una versione salvata.
-    private(set) var version: MasterSettings.Version? = .modern
-    private(set) var savedVersionName: String?
-    private(set) var savedVersions: [SavedMaster] = []
-    private(set) var chat: [(id: UUID, request: String, reply: String, before: MasterSettings)] = []
+    @Published private(set) var version: MasterSettings.Version? = .modern
+    @Published private(set) var savedVersionName: String?
+    @Published private(set) var savedVersions: [SavedMaster] = []
+    @Published private(set) var chat: [(id: UUID, request: String, reply: String, before: MasterSettings)] = []
 
     struct SavedMaster: Codable, Identifiable {
         var id = UUID()
@@ -86,15 +85,15 @@ final class MasteringSession {
         chat.removeSubrange(i...)
     }
 
-    var matchLoudness = true { didSet { updateBypassGain() } }
-    private(set) var referenceName: String?
-    @ObservationIgnored private var inputProfile: ReferenceMatch.Profile?
-    @ObservationIgnored private var recomputeTask: Task<Void, Never>?
+    @Published var matchLoudness = true { didSet { updateBypassGain() } }
+    @Published private(set) var referenceName: String?
+    private var inputProfile: ReferenceMatch.Profile?
+    private var recomputeTask: Task<Void, Never>?
 
     // esportazione
-    private(set) var exporting = false
-    private(set) var exportProgress: Double = 0
-    private(set) var exported: (url: URL, report: LoudnessReport)?
+    @Published private(set) var exporting = false
+    @Published private(set) var exportProgress: Double = 0
+    @Published private(set) var exported: (url: URL, report: LoudnessReport)?
 
     init() {
         if let data = UserDefaults.standard.data(forKey: "masterSettings"),

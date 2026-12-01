@@ -1,18 +1,17 @@
 import Foundation
-import Observation
+import Combine
 
 /// Navigazione tra le sezioni e passaggio di file tra di esse (stem → mix → master).
 @MainActor
-@Observable
-final class Router {
+final class Router: ObservableObject {
     enum Tab: Hashable { case separator, mixing, mastering, tools }
-    var tab: Tab = .separator
+    @Published var tab: Tab = .separator
     /// File da aprire nel mastering.
-    var masterInput: URL?
+    @Published var masterInput: URL?
     /// Versione master consigliata per il file in arrivo (dal mixaggio).
-    var masterVersion: MasterSettings.Version?
+    @Published var masterVersion: MasterSettings.Version?
     /// File da aggiungere a una nuova sessione di mixaggio.
-    var mixInput: [URL]?
+    @Published var mixInput: [URL]?
 
     func sendToMastering(_ url: URL, version: MasterSettings.Version? = nil) {
         masterVersion = version

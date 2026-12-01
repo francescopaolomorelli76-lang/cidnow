@@ -8,7 +8,7 @@ import AppKit
 /// Accordi del brano, sincronizzati con la riproduzione, con capotasto e trasposizione.
 struct ChordsCard: View {
     let chords: [ChordSegment]
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
     @State private var expanded = false
     @State private var detailed = false
     @State private var capo = 0
@@ -33,7 +33,7 @@ struct ChordsCard: View {
                     upcoming
                 }
                 Spacer()
-                Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+                Button { withAnimation(.smooth25) { expanded.toggle() } } label: {
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
                 }
                 .buttonStyle(.bordered)

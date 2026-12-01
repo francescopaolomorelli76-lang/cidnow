@@ -3,7 +3,7 @@ import CoreML
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     @Environment(\.dismiss) private var dismiss
     @State private var importing = false
     @State private var installMessage: String?
@@ -11,7 +11,6 @@ struct SettingsView: View {
     @State private var storage: Int64 = 0
 
     var body: some View {
-        @Bindable var library = library
         Form {
             Section {
                 Picker("Modalità predefinita", selection: $library.defaultSettings.mode) {
@@ -59,8 +58,8 @@ struct SettingsView: View {
             }
 
             Section("Spazio") {
-                LabeledContent("Brani separati", value: "\(library.projects.count)")
-                LabeledContent("Spazio occupato", value: ByteCountFormatter.string(fromByteCount: storage, countStyle: .file))
+                HStack { Text("Brani separati"); Spacer(); Text("\(library.projects.count)").foregroundStyle(.secondary) }
+                HStack { Text("Spazio occupato"); Spacer(); Text(ByteCountFormatter.string(fromByteCount: storage, countStyle: .file)).foregroundStyle(.secondary) }
             }
 
             Section("Privacy") {
@@ -68,7 +67,7 @@ struct SettingsView: View {
                 Label("Nessun account, nessun limite di durata o di download.", systemImage: "infinity")
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .navigationTitle("Impostazioni")
         .toolbar {
             #if os(iOS)
@@ -104,7 +103,7 @@ struct SettingsView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                let compiled = try await MLModel.compileModel(at: url)
+                let compiled = try MLModel.compileModel(at: url)
                 let dst = NeuralMaskEstimator.userModelsFolder.appendingPathComponent("umx_\(target.rawValue).mlmodelc")
                 try? FileManager.default.removeItem(at: dst)
                 try FileManager.default.moveItem(at: compiled, to: dst)

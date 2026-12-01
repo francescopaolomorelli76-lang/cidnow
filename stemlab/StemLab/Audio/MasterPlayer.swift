@@ -1,6 +1,5 @@
 import AVFoundation
-import Observation
-import os
+import Combine
 
 /// Stato condiviso con il thread audio (render in tempo reale).
 final class MasterRenderContext: @unchecked Sendable {
@@ -12,7 +11,7 @@ final class MasterRenderContext: @unchecked Sendable {
 
     let audio: StereoAudio
     let processor: MasterProcessor
-    let pending = OSAllocatedUnfairLock<Update?>(initialState: nil)
+    let pending = PendingValue<Update>()
     var position = 0
     var playing = false
     var bypass = false
@@ -35,11 +34,7 @@ final class MasterRenderContext: @unchecked Sendable {
     }
 
     func render(frames: Int, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>) {
-        if let update = pending.withLockIfAvailable({ state -> Update? in
-            let u = state
-            state = nil
-            return u
-        }) ?? nil {
+        if let update = pending.takeIfAvailable() {
             processor.configure(update.settings, inputLUFS: update.inputLUFS, makeupDB: update.makeupDB)
         }
         var peak = meterPeak * 0.9995
@@ -75,20 +70,19 @@ final class MasterRenderContext: @unchecked Sendable {
 
 /// Lettore per il mastering: suona il brano attraverso la catena di mastering in tempo reale.
 @MainActor
-@Observable
-final class MasterPlayer {
+final class MasterPlayer: ObservableObject {
     let context: MasterRenderContext
     let duration: Double
-    private(set) var isPlaying = false
-    private(set) var position: Double = 0
-    private(set) var momentaryLUFS: Double = -70
-    private(set) var peakDB: Double = -70
-    private(set) var reductionDB: Double = 0
-    var bypass = false { didSet { context.bypass = bypass } }
+    @Published private(set) var isPlaying = false
+    @Published private(set) var position: Double = 0
+    @Published private(set) var momentaryLUFS: Double = -70
+    @Published private(set) var peakDB: Double = -70
+    @Published private(set) var reductionDB: Double = 0
+    @Published var bypass = false { didSet { context.bypass = bypass } }
 
     private let engine = AVAudioEngine()
-    @ObservationIgnored private var source: AVAudioSourceNode?
-    @ObservationIgnored private var timer: Timer?
+    private var source: AVAudioSourceNode?
+    private var timer: Timer?
 
     init(audio: StereoAudio) {
         context = MasterRenderContext(audio: audio)
@@ -132,7 +126,7 @@ final class MasterPlayer {
 
     func apply(_ settings: MasterSettings, inputLUFS: Double, makeupDB: Double) {
         let update = MasterRenderContext.Update(settings: settings, inputLUFS: inputLUFS, makeupDB: makeupDB)
-        context.pending.withLock { $0 = update }
+        context.pending.set(update)
     }
 
     /// Per il confronto "a pari volume": l'originale viene portato alla loudness del master.
@@ -156,5 +150,26 @@ final class MasterPlayer {
         momentaryLUFS = LoudnessMeter.lufs(context.meterPower)
         peakDB = gainToDB(context.meterPeak)
         reductionDB = context.reduction
+    }
+}
+
+/// Valore passato dal thread principale al thread audio. Il thread audio non attende mai:
+/// se il blocco è occupato, riprova al giro successivo.
+final class PendingValue<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: T?
+
+    func set(_ v: T) {
+        lock.lock()
+        value = v
+        lock.unlock()
+    }
+
+    func takeIfAvailable() -> T? {
+        guard lock.try() else { return nil }
+        defer { lock.unlock() }
+        let v = value
+        value = nil
+        return v
     }
 }

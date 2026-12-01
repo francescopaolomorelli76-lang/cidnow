@@ -1,43 +1,42 @@
 import AVFoundation
-import Observation
+import Combine
 
 /// Lettore multitraccia: uno AVAudioPlayerNode per stem, tutti sincronizzati,
 /// con velocità e tonalità indipendenti (AVAudioUnitTimePitch), loop A-B e metronomo.
 @MainActor
-@Observable
-final class MixerEngine {
+final class MixerEngine: ObservableObject {
     let duration: Double
     let kinds: [StemKind]
 
-    var mix: [StemKind: StemMix] { didSet { applyMix() } }
-    private(set) var isPlaying = false
-    private(set) var position: Double = 0
+    @Published var mix: [StemKind: StemMix] { didSet { applyMix() } }
+    @Published private(set) var isPlaying = false
+    @Published private(set) var position: Double = 0
 
     /// 0,5…1,5 (velocità, senza cambiare tonalità)
-    var rate: Float = 1 { didSet { timePitch.rate = rate } }
+    @Published var rate: Float = 1 { didSet { timePitch.rate = rate } }
     /// semitoni, −12…+12 (tonalità, senza cambiare velocità)
-    var semitones: Int = 0 { didSet { timePitch.pitch = Float(semitones) * 100 } }
+    @Published var semitones: Int = 0 { didSet { timePitch.pitch = Float(semitones) * 100 } }
 
-    var loopEnabled = false
-    var loopStart: Double?
-    var loopEnd: Double?
+    @Published var loopEnabled = false
+    @Published var loopStart: Double?
+    @Published var loopEnd: Double?
 
-    var clickEnabled = false { didSet { applyMix() } }
-    var clickVolume: Float = 0.8 { didSet { applyMix() } }
-    private(set) var clickAvailable = false
+    @Published var clickEnabled = false { didSet { applyMix() } }
+    @Published var clickVolume: Float = 0.8 { didSet { applyMix() } }
+    @Published private(set) var clickAvailable = false
 
     private let engine = AVAudioEngine()
     private let submix = AVAudioMixerNode()
     private let timePitch = AVAudioUnitTimePitch()
-    @ObservationIgnored private var players: [(kind: StemKind, node: AVAudioPlayerNode, file: AVAudioFile)] = []
-    @ObservationIgnored private var click: (node: AVAudioPlayerNode, file: AVAudioFile)?
+    private var players: [(kind: StemKind, node: AVAudioPlayerNode, file: AVAudioFile)] = []
+    private var click: (node: AVAudioPlayerNode, file: AVAudioFile)?
     private let format: AVAudioFormat
     private let sampleRate: Double
     private let totalFrames: AVAudioFramePosition
-    @ObservationIgnored private var startFrame: AVAudioFramePosition = 0
-    @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var configObserver: NSObjectProtocol?
+    private var startFrame: AVAudioFramePosition = 0
+    private var generation = 0
+    private var timer: Timer?
+    private var configObserver: NSObjectProtocol?
 
     init(project: Project, folder: URL) throws {
         #if os(iOS)

@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     @State private var selection: UUID?
     @State private var showSettings = false
     @State private var dropTargeted = false
@@ -10,31 +10,51 @@ struct ContentView: View {
     static let importTypes: [UTType] = [.audio, .movie, .mpeg4Movie, .quickTimeMovie, .mpeg4Audio, .mp3, .wav, .aiff]
         + [UTType(filenameExtension: "flac"), UTType(filenameExtension: "ogg"), UTType(filenameExtension: "opus")].compactMap { $0 }
 
-    var body: some View {
-        @Bindable var library = library
-        NavigationSplitView {
-            LibraryView(selection: $selection, showSettings: $showSettings)
-                #if os(macOS)
-                .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 420)
-                #endif
-        } detail: {
-            ZStack {
-                AppBackground()
-                if let project = library.project(selection) {
-                    switch project.status {
-                    case .ready:
-                        PlayerView(projectID: project.id)
-                            .id(project.id)
-                    case .processing:
-                        ProcessingDetail(projectID: project.id)
-                    case .failed:
-                        FailedDetail(project: project)
-                    }
-                } else {
-                    WelcomeDetail()
+    @State private var lastJobCount = 0
+
+    private var sidebar: some View {
+        LibraryView(selection: $selection, showSettings: $showSettings)
+    }
+
+    private var detail: some View {
+        ZStack {
+            AppBackground()
+            if let project = library.project(selection) {
+                switch project.status {
+                case .ready:
+                    PlayerView(projectID: project.id)
+                        .id(project.id)
+                case .processing:
+                    ProcessingDetail(projectID: project.id)
+                case .failed:
+                    FailedDetail(project: project)
                 }
+            } else {
+                WelcomeDetail()
             }
         }
+    }
+
+    @ViewBuilder private var split: some View {
+        if #available(iOS 16, macOS 13, *) {
+            NavigationSplitView {
+                sidebar
+                    #if os(macOS)
+                    .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 420)
+                    #endif
+            } detail: {
+                detail
+            }
+        } else {
+            NavigationView {
+                sidebar.frame(minWidth: 300, idealWidth: 340)
+                detail
+            }
+        }
+    }
+
+    var body: some View {
+        split
         .fileImporter(isPresented: $library.showImporter, allowedContentTypes: Self.importTypes,
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result {
@@ -42,12 +62,9 @@ struct ContentView: View {
                 if urls.count == 1 { selection = nil }
             }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter { $0.isFileURL }
-            guard !files.isEmpty else { return false }
+        .fileDrop(isTargeted: $dropTargeted) { files in
             library.importFiles(files)
-            return true
-        } isTargeted: { dropTargeted = $0 }
+        }
         .overlay {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 24)
@@ -59,8 +76,8 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showSettings) {
-            NavigationStack { SettingsView() }
-                .environment(library)
+            NavStack { SettingsView() }
+                .environmentObject(library)
                 .preferredColorScheme(.dark)
         }
         .alert("Errore", isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })) {
@@ -68,7 +85,9 @@ struct ContentView: View {
         } message: {
             Text(library.lastError ?? "")
         }
-        .onChange(of: library.jobs.count) { old, new in
+        .onChange(of: library.jobs.count) { new in
+            let old = lastJobCount
+            lastJobCount = new
             // Quando una separazione termina, apri il brano se non stai già ascoltando altro.
             if new < old, selection == nil, let latest = library.projects.first, latest.status == .ready {
                 selection = latest.id
@@ -78,7 +97,7 @@ struct ContentView: View {
 }
 
 struct WelcomeDetail: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
 
     var body: some View {
         VStack(spacing: 22) {
@@ -108,22 +127,13 @@ struct WelcomeDetail: View {
 }
 
 struct ProcessingDetail: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     let projectID: UUID
 
     var body: some View {
         VStack(spacing: 18) {
             if let job = library.jobs.first(where: { $0.id == projectID }) {
-                ProgressView(value: job.fraction)
-                    .progressViewStyle(.circular)
-                    .scaleEffect(1.6)
-                    .padding(.bottom, 8)
-                Text(job.title).font(.title2.bold()).multilineTextAlignment(.center)
-                Text(job.phase).foregroundStyle(Theme.textDim)
-                Text("\(Int(job.fraction * 100))%")
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                    .foregroundStyle(Theme.accent)
-                    .contentTransition(.numericText())
+                JobProgressView(job: job)
                 Button("Annulla", role: .destructive) { library.cancel(projectID) }
                     .buttonStyle(.bordered)
             } else {
@@ -134,8 +144,28 @@ struct ProcessingDetail: View {
     }
 }
 
+private struct JobProgressView: View {
+    @ObservedObject var job: Job
+
+    var body: some View {
+        VStack(spacing: 18) {
+            if true {
+                ProgressView(value: job.fraction)
+                    .progressViewStyle(.circular)
+                    .scaleEffect(1.6)
+                    .padding(.bottom, 8)
+                Text(job.title).font(.title2.bold()).multilineTextAlignment(.center)
+                Text(job.phase).foregroundStyle(Theme.textDim)
+                Text("\(Int(job.fraction * 100))%")
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+    }
+}
+
 struct FailedDetail: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     let project: Project
 
     var body: some View {

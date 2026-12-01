@@ -2,18 +2,18 @@ import SwiftUI
 
 @main
 struct StemLabApp: App {
-    @State private var library = Library()
-    @State private var router = Router()
-    @State private var mixSession = MixSession()
-    @State private var mastering = MasteringSession()
+    @StateObject private var library = Library()
+    @StateObject private var router = Router()
+    @StateObject private var mixSession = MixSession()
+    @StateObject private var mastering = MasteringSession()
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(library)
-                .environment(router)
-                .environment(mixSession)
-                .environment(mastering)
+                .environmentObject(library)
+                .environmentObject(router)
+                .environmentObject(mixSession)
+                .environmentObject(mastering)
                 .preferredColorScheme(.dark)
                 .tint(Theme.cyan)
                 .onOpenURL { url in
@@ -44,7 +44,7 @@ struct StemLabApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
-                .environment(library)
+                .environmentObject(library)
                 .preferredColorScheme(.dark)
                 .frame(width: 520, height: 560)
         }

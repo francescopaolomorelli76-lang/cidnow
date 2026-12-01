@@ -1,18 +1,17 @@
 import Foundation
-import Observation
+import Combine
 #if os(iOS)
 import UIKit
 #endif
 
 /// Avanzamento di una separazione in corso.
 @MainActor
-@Observable
-final class Job: Identifiable {
+final class Job: Identifiable, ObservableObject {
     let id: UUID
-    var title: String
-    var phase: String = "In coda…"
-    var fraction: Double = 0
-    @ObservationIgnored var task: Task<Void, Never>?
+    @Published var title: String
+    @Published var phase: String = "In coda…"
+    @Published var fraction: Double = 0
+    var task: Task<Void, Never>?
 
     init(id: UUID, title: String) {
         self.id = id
@@ -22,18 +21,17 @@ final class Job: Identifiable {
 
 /// Archivio dei brani separati, salvati sul dispositivo.
 @MainActor
-@Observable
-final class Library {
-    private(set) var projects: [Project] = []
-    private(set) var jobs: [Job] = []
-    var defaultSettings: SeparationSettings {
+final class Library: ObservableObject {
+    @Published private(set) var projects: [Project] = []
+    @Published private(set) var jobs: [Job] = []
+    @Published var defaultSettings: SeparationSettings {
         didSet { saveSettings() }
     }
-    var showImporter = false
-    var lastError: String?
+    @Published var showImporter = false
+    @Published var lastError: String?
 
     let root: URL
-    @ObservationIgnored private var peaksCache: [UUID: [StemKind: [Float]]] = [:]
+    private var peaksCache: [UUID: [StemKind: [Float]]] = [:]
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

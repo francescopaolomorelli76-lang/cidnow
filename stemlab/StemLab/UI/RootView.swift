@@ -1,10 +1,9 @@
 import SwiftUI
 
 struct RootView: View {
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var router: Router
 
     var body: some View {
-        @Bindable var router = router
         TabView(selection: $router.tab) {
             ContentView()
                 .tabItem { Label("Separatore", systemImage: "arrow.triangle.branch") }

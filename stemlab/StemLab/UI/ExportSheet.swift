@@ -4,7 +4,7 @@ import AppKit
 #endif
 
 struct ExportSheet: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     @Environment(\.dismiss) private var dismiss
     let project: Project
     let mix: [StemKind: StemMix]
@@ -23,7 +23,7 @@ struct ExportSheet: View {
     @State private var task: Task<Void, Never>?
 
     var body: some View {
-        NavigationStack {
+        NavStack {
             Form {
                 if results.isEmpty {
                     Section("Formato") {
@@ -95,13 +95,13 @@ struct ExportSheet: View {
                                     .foregroundStyle(Theme.cyan)
                                 Text(url.lastPathComponent).lineLimit(2)
                                 Spacer()
-                                ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                                ShareButton(url)
                             }
                         }
                     }
                     Section {
                         if results.count > 1 {
-                            ShareLink(items: results) { Label("Condividi tutto", systemImage: "square.and.arrow.up.on.square") }
+                            ShareButton(all: results, title: "Condividi tutto")
                         }
                         #if os(macOS)
                         Button {
@@ -117,7 +117,7 @@ struct ExportSheet: View {
                     }
                 }
             }
-            .formStyle(.grouped)
+            .groupedForm()
             .navigationTitle("Esporta")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

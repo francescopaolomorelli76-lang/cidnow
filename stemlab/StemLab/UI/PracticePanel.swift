@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Strumenti per esercitarsi: velocità, tonalità, metronomo e tap tempo.
 struct PracticePanel: View {
-    @Environment(Library.self) private var library
+    @EnvironmentObject private var library: Library
     let project: Project
-    @Bindable var mixer: MixerEngine
+    @ObservedObject var mixer: MixerEngine
 
     @State private var editBPM: Double = 120
     @State private var editOffset: Double = 0

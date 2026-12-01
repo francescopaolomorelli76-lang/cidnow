@@ -2,15 +2,15 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MixingView: View {
-    @Environment(MixSession.self) private var session
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var session: MixSession
+    @EnvironmentObject private var router: Router
     @State private var importing = false
     @AppStorage("mixFormat") private var format: ExportFormat = .wav24
 
     static var importTypes: [UTType] { ContentView.importTypes + [.zip] }
 
     var body: some View {
-        NavigationStack {
+        NavStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -56,14 +56,11 @@ struct MixingView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { session.add(urls, autoMix: session.state.tracks.isEmpty) }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            guard !files.isEmpty else { return false }
+        .fileDrop { files in
             session.add(files, autoMix: session.state.tracks.isEmpty)
-            return true
         }
         .onAppear(perform: consumeRoute)
-        .onChange(of: router.mixInput) { _, _ in consumeRoute() }
+        .onChange(of: router.mixInput) { _ in consumeRoute() }
         .onDisappear { session.player?.pause() }
         .alert("Attenzione", isPresented: Binding(get: { session.error != nil }, set: { if !$0 { session.error = nil } })) {
             Button("OK", role: .cancel) {}
@@ -82,7 +79,7 @@ struct MixingView: View {
 
 private struct MixEmptyView: View {
     @Binding var importing: Bool
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var router: Router
 
     var body: some View {
         VStack(spacing: 18) {
@@ -136,9 +133,8 @@ private struct Tip: View {
 // MARK: - Intestazione, direzioni, bilanciamento
 
 private struct MixHeader: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     var body: some View {
-        @Bindable var session = session
         VStack(alignment: .leading, spacing: 8) {
             Text("NOME").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.textDim)
             TextField("Nome del mix", text: $session.state.name)
@@ -160,7 +156,7 @@ private struct MixHeader: View {
 }
 
 private struct DirectionPicker: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     var body: some View {
         let current = session.state.direction
         VStack(alignment: .leading, spacing: 12) {
@@ -168,7 +164,7 @@ private struct DirectionPicker: View {
             HStack(spacing: 8) {
                 ForEach(MixDirection.allCases) { d in
                     let color = Color(hex: d.colorHex)
-                    Button { withAnimation(.snappy) { session.setDirection(d) } } label: {
+                    Button { withAnimation(.smooth25) { session.setDirection(d) } } label: {
                         Text(d.title)
                             .font(.headline.weight(.heavy))
                             .foregroundStyle(color)
@@ -196,7 +192,7 @@ private struct DirectionPicker: View {
 }
 
 private struct BalanceCard: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Bilanciamento", selection: Binding(get: { session.state.balance }, set: { session.setBalance($0) })) {
@@ -210,7 +206,7 @@ private struct BalanceCard: View {
 }
 
 private struct MixTransportView: View {
-    @Bindable var player: MixPlayer
+    @ObservedObject var player: MixPlayer
     @State private var scrub: Double?
 
     var body: some View {
@@ -262,7 +258,7 @@ private struct MixTransportView: View {
 // MARK: - Chat
 
 private struct MixChatView: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     @State private var text = ""
     static let suggestions = ["Voce più alta", "Batteria più incisiva", "Meno riverbero sulla chitarra", "Sposta le tastiere a sinistra",
                               "Stereo più ampio", "Abbassa un po' il basso", "Voce più pulita", "Intona la voce", "Più calda"]
@@ -301,17 +297,15 @@ private struct MixChatView: View {
                     .background(Theme.cardStrong, in: RoundedRectangle(cornerRadius: 14))
                 }
             }
-            ScrollView(.horizontal) {
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(Self.suggestions, id: \.self) { s in
                         Chip(title: "«\(s)»") { session.send(s) }
                     }
                 }
             }
-            .scrollIndicators(.hidden)
             HStack(alignment: .bottom) {
-                TextField("es. voce più alta, più riverbero, stereo più ampio…", text: $text, axis: .vertical)
-                    .lineLimit(1...3)
+                TextField("es. voce più alta, più riverbero, stereo più ampio…", text: $text)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(send)
                 Button("Applica", action: send)
@@ -344,7 +338,7 @@ private struct Bubble: View {
 // MARK: - Console
 
 private struct MixConsole: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     @State private var exploded: Set<MixGroup> = []
 
     var body: some View {
@@ -354,7 +348,7 @@ private struct MixConsole: View {
                 let tracks = session.state.tracks.filter { $0.role.group == g }
                 if !tracks.isEmpty {
                     GroupCard(group: g, tracks: tracks, exploded: exploded.contains(g)) {
-                        withAnimation(.snappy) {
+                        withAnimation(.smooth25) {
                             if exploded.contains(g) { exploded.remove(g) } else { exploded.insert(g) }
                         }
                     }
@@ -365,7 +359,7 @@ private struct MixConsole: View {
 }
 
 private struct GroupCard: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     let group: MixGroup
     let tracks: [MixTrack]
     let exploded: Bool
@@ -407,15 +401,16 @@ private struct GroupCard: View {
         .padding(14)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(alignment: .top) {
-            UnevenRoundedRectangle(topLeadingRadius: 18, topTrailingRadius: 18).fill(color).frame(height: 3)
+            Rectangle().fill(color).frame(height: 3)
         }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.stroke))
         .tint(color)
     }
 }
 
 private struct TrackStrip: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     let id: UUID
     let color: Color
     @State private var details = false
@@ -489,7 +484,7 @@ private struct TrackStrip: View {
 // MARK: - Intonazione
 
 private struct PitchCard: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
 
     var body: some View {
         let vocals = session.state.tracks.filter { $0.role.group == .vocals }
@@ -511,7 +506,7 @@ private struct PitchCard: View {
 }
 
 private struct PitchRow: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     let track: MixTrack
     @State private var draft = PitchCorrection()
     @State private var loaded = false
@@ -556,12 +551,11 @@ private struct PitchRow: View {
 // MARK: - Extra: riverbero e preset
 
 private struct MixExtrasCard: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     @State private var presetName = ""
     @State private var askingName = false
 
     var body: some View {
-        @Bindable var session = session
         VStack(alignment: .leading, spacing: 12) {
             Picker("Genere", selection: Binding(get: { session.state.genre }, set: { session.setGenre($0) })) {
                 ForEach(Genre.allCases) { Text($0.title).tag($0) }
@@ -596,13 +590,9 @@ private struct MixExtrasCard: View {
             }
         }
         .card()
-        .alert("Nome del preset", isPresented: $askingName) {
-            TextField("es. Rock chitarre larghe", text: $presetName)
-            Button("Salva") {
-                if !presetName.isEmpty { session.savePreset(name: presetName) }
-                presetName = ""
-            }
-            Button("Annulla", role: .cancel) {}
+        .namePrompt("Nome del preset", isPresented: $askingName, text: $presetName, placeholder: "es. Rock chitarre larghe") { name in
+            session.savePreset(name: name)
+            presetName = ""
         }
     }
 }
@@ -610,22 +600,18 @@ private struct MixExtrasCard: View {
 // MARK: - Esportazione
 
 private struct MixExportCard: View {
-    @Environment(MixSession.self) private var session
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var session: MixSession
+    @EnvironmentObject private var router: Router
     @Binding var format: ExportFormat
 
     var body: some View {
-        @Bindable var session = session
         VStack(alignment: .leading, spacing: 12) {
             SliderRow(title: "Bus master", value: $session.state.masterDB, range: -24...12, step: 0.5, format: "%+.1f dB")
             Picker("Formato", selection: $format) {
                 ForEach(ExportFormat.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            ViewThatFits {
-                HStack { buttons }
-                VStack(alignment: .leading) { buttons }
-            }
+            VStack(alignment: .leading) { buttons }
             .disabled(session.busy != nil)
             ForEach(session.exportedURLs, id: \.self) { url in
                 HStack {
@@ -633,7 +619,7 @@ private struct MixExportCard: View {
                     Text(url.lastPathComponent).font(.caption).lineLimit(1)
                     Spacer()
                     Button { router.sendToMastering(url) } label: { Image(systemName: "dial.medium") }
-                    ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                    ShareButton(url)
                 }
             }
         }
@@ -658,7 +644,7 @@ private struct MixExportCard: View {
 
 /// Punti da correggere con un'intensità propria (il resto della voce usa l'intensità generale).
 private struct FixSpotsEditor: View {
-    @Environment(MixSession.self) private var session
+    @EnvironmentObject private var session: MixSession
     @Binding var spots: [PitchCorrection.FixSpot]
     let defaultStrength: Double
 

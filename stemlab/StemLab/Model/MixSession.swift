@@ -1,5 +1,5 @@
 import AVFoundation
-import Observation
+import Combine
 
 /// Un messaggio della chat di mixaggio, con lo stato prima e dopo (per annullare o tornare a quel punto).
 struct ChatEntry: Identifiable {
@@ -22,21 +22,20 @@ struct MixPreset: Codable, Identifiable {
 
 /// Sessione di mixaggio (una per volta, salvata sul dispositivo).
 @MainActor
-@Observable
-final class MixSession {
-    var state = MixState() {
+final class MixSession: ObservableObject {
+    @Published var state = MixState() {
         didSet {
             save()
             player?.apply(state)
         }
     }
-    private(set) var player: MixPlayer?
-    private(set) var chat: [ChatEntry] = []
-    private(set) var busy: String?
-    private(set) var progress: Double?
-    var error: String?
-    private(set) var exportedURLs: [URL] = []
-    private(set) var presets: [MixPreset] = []
+    @Published private(set) var player: MixPlayer?
+    @Published private(set) var chat: [ChatEntry] = []
+    @Published private(set) var busy: String?
+    @Published private(set) var progress: Double?
+    @Published var error: String?
+    @Published private(set) var exportedURLs: [URL] = []
+    @Published private(set) var presets: [MixPreset] = []
 
     let folder: URL
 
