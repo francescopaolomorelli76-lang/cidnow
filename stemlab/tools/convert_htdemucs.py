@@ -66,6 +66,7 @@ def main():
     ap.add_argument("--random", action="store_true")
     ap.add_argument("--check-coreml", action="store_true")
     ap.add_argument("--skip-convert", action="store_true")
+    ap.add_argument("--fp32", dest="fp16", action="store_false", help="pesi a 32 bit (modello doppio)")
     a = ap.parse_args()
 
     model = load(a.random)
@@ -102,7 +103,7 @@ def main():
         inputs=[ct.TensorType(name="mix", shape=tuple(ex_mix.shape)), ct.TensorType(name="mag", shape=tuple(ex_mag.shape))],
         outputs=[ct.TensorType(name="spec_out"), ct.TensorType(name="wave_out")],
         convert_to="mlprogram",
-        compute_precision=ct.precision.FLOAT32,
+        compute_precision=ct.precision.FLOAT16 if a.fp16 else ct.precision.FLOAT32,
         minimum_deployment_target=ct.target.iOS15,
     )
     ml.short_description = "HTDemucs (Meta, MIT) per StemLab: drums, bass, other, vocals"
@@ -125,7 +126,8 @@ def main():
             err2 = np.abs(got2 - ref).max() / (np.abs(ref).max() + 1e-9)
             snr = 10 * np.log10(np.sum(ref ** 2) / (np.sum((got2 - ref) ** 2) + 1e-20))
             print(f"[3] Core ML {units}: errore relativo max {err2:.2e}, SNR {snr:.1f} dB")
-            assert snr > 40, "Core ML si discosta troppo da PyTorch"
+            limit = 35 if a.fp16 else 60
+            assert snr > limit, "Core ML si discosta troppo da PyTorch"
 
 
 if __name__ == "__main__":
