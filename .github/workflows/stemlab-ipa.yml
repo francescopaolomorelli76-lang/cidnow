@@ -35,7 +35,7 @@ jobs:
         if: steps.model-cache.outputs.cache-hit != 'true'
         working-directory: stemlab
         run: |
-          python -m pip install -q "torch==2.5.0" "torchaudio==2.5.0" "coremltools==8.3.0" "demucs==4.0.1" "numpy<2" soundfile
+          python -m pip install -q "torch==2.2.2" "torchaudio==2.2.2" "coremltools==8.3.0" "demucs==4.0.1" "numpy<2" soundfile
           mkdir -p StemLab/Models
           python tools/convert_htdemucs.py --out StemLab/Models/htdemucs.mlpackage --check-coreml
           du -sh StemLab/Models/htdemucs.mlpackage
