@@ -92,7 +92,10 @@ def main():
         torch.backends.mha.set_fastpath_enabled(False)
     ex_mix = torch.from_numpy(mix)[None]
     ex_mag = torch.from_numpy(cac(spec(mix.astype(np.float64))).astype(np.float32))[None]
-    with torch.no_grad():
+    # Tracing con i gradienti attivi: nn.MultiheadAttention non usa il "fast path" (non convertibile).
+    for p_ in core.parameters():
+        p_.requires_grad_(True)
+    with torch.enable_grad():
         traced = torch.jit.trace(core, (ex_mix, ex_mag), check_trace=False)
     ml = ct.convert(
         traced,
