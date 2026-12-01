@@ -129,8 +129,8 @@ struct ExportSheet: View {
                         dismiss()
                     }
                 }
-                if results.isEmpty {
-                    ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .confirmationAction) {
+                    if results.isEmpty {
                         Button("Esporta") { start() }
                             .disabled(running || nothingSelected)
                     }

@@ -34,8 +34,8 @@ struct MasteringView: View {
             }
             .navigationTitle("Mastering")
             .toolbar {
-                if session.audio != nil {
-                    ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .primaryAction) {
+                    if session.audio != nil {
                         Button { importing = true } label: { Label("Altro brano", systemImage: "arrow.triangle.2.circlepath") }
                     }
                 }

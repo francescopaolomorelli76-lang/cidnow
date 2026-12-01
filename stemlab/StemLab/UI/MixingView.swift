@@ -43,8 +43,8 @@ struct MixingView: View {
             }
             .navigationTitle("Mixaggio")
             .toolbar {
-                if !session.state.tracks.isEmpty {
-                    ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .primaryAction) {
+                    if !session.state.tracks.isEmpty {
                         Menu {
                             Button { importing = true } label: { Label("Aggiungi tracce", systemImage: "plus") }
                             Button(role: .destructive) { session.reset() } label: { Label("Nuova sessione", systemImage: "trash") }
