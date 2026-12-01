@@ -4,3 +4,4 @@ android/
 *.zip
 esempio-CID-compilato.pdf
 stemlab/dist/
+stemlab/StemLab/Models/*.mlpackage

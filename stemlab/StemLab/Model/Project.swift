@@ -90,7 +90,7 @@ struct SeparationSettings: Codable, Hashable {
     enum Engine: String, Codable, CaseIterable, Identifiable {
         case dsp, neural
         var id: String { rawValue }
-        var title: String { self == .dsp ? "Spettrale (integrato)" : "Neurale (Core ML)" }
+        var title: String { self == .dsp ? "Spettrale (veloce, qualità base)" : "Neurale HTDemucs (qualità studio)" }
     }
 
     var mode: Mode = .four

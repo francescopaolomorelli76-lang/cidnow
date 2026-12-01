@@ -73,7 +73,7 @@ private struct PlayerContent: View {
                         .foregroundStyle(Theme.textDim)
                 }
                 if project.engineUsed == .dsp {
-                    Label("Separazione spettrale integrata. Per una qualità superiore importa i modelli neurali dalle Impostazioni.",
+                    Label("Separato con il motore spettrale veloce: per stem nitidi separa di nuovo con il motore neurale HTDemucs (Impostazioni).",
                           systemImage: "sparkles")
                         .font(.footnote)
                         .foregroundStyle(Theme.textDim)

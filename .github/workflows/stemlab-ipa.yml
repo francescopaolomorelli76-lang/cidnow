@@ -21,6 +21,24 @@ jobs:
           LATEST=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
           xcodebuild -version
+      - name: Modello HTDemucs in cache
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          path: stemlab/StemLab/Models/htdemucs.mlpackage
+          key: htdemucs-v1-${{ hashFiles('stemlab/tools/convert_htdemucs.py', 'stemlab/tools/htdemucs_core.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.11'
+      - name: Converte HTDemucs in Core ML e lo verifica
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        working-directory: stemlab
+        run: |
+          python -m pip install -q "torch==2.5.0" "torchaudio==2.5.0" "coremltools==8.3.0" "demucs==4.0.1" "numpy<2" soundfile
+          mkdir -p StemLab/Models
+          python tools/convert_htdemucs.py --out StemLab/Models/htdemucs.mlpackage --check-coreml
+          du -sh StemLab/Models/htdemucs.mlpackage
       - name: Compila (iOS, senza firma)
         working-directory: stemlab
         run: |

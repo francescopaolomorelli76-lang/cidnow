@@ -43,7 +43,10 @@ final class Library: ObservableObject {
         } else {
             defaultSettings = SeparationSettings()
         }
-        if defaultSettings.engine == .neural && !NeuralMaskEstimator.isAvailable {
+        // Con HTDemucs incluso nell'app il motore neurale è quello predefinito.
+        if DemucsSeparator.isAvailable {
+            if UserDefaults.standard.object(forKey: "engineChosen") == nil { defaultSettings.engine = .neural }
+        } else if defaultSettings.engine == .neural && !NeuralMaskEstimator.isAvailable {
             defaultSettings.engine = .dsp
         }
         load()
@@ -264,19 +267,32 @@ final class Library: ObservableObject {
 
         // 3. Separazione
         report("Separazione degli stem…", 0.15)
-        let estimator: MaskEstimator
-        if p.settings.engine == .neural, let neural = try? NeuralMaskEstimator(mode: p.settings.mode) {
-            estimator = neural
+        let peaks: [StemKind: [Float]]
+        if p.settings.engine == .neural, DemucsSeparator.isAvailable {
+            // HTDemucs: separazione neurale di qualità professionale
+            report("Separazione neurale (HTDemucs)…", 0.15)
+            let demucs = try DemucsSeparator()
+            let result = try demucs.run(input: original, folder: stemsDir, mode: p.settings.mode) { f in
+                report("Separazione neurale (HTDemucs)…", 0.15 + 0.8 * f)
+            }
+            peaks = result.peaks
+            p.stems = result.stems
             p.engineUsed = .neural
         } else {
-            estimator = SpectralMaskEstimator(mode: p.settings.mode, vocalFocus: p.settings.vocalFocus)
-            p.engineUsed = .dsp
+            let estimator: MaskEstimator
+            if p.settings.engine == .neural, let neural = try? NeuralMaskEstimator(mode: p.settings.mode) {
+                estimator = neural
+                p.engineUsed = .neural
+            } else {
+                estimator = SpectralMaskEstimator(mode: p.settings.mode, vocalFocus: p.settings.vocalFocus)
+                p.engineUsed = .dsp
+            }
+            let separator = StemSeparator(estimator: estimator)
+            peaks = try separator.run(input: original, folder: stemsDir) { f in
+                report("Separazione degli stem…", 0.15 + 0.8 * f)
+            }
+            p.stems = estimator.stems
         }
-        let separator = StemSeparator(estimator: estimator)
-        let peaks = try separator.run(input: original, folder: stemsDir) { f in
-            report("Separazione degli stem…", 0.15 + 0.8 * f)
-        }
-        p.stems = estimator.stems
         p.mix = Dictionary(uniqueKeysWithValues: p.stems.map { ($0, StemMix()) })
 
         // 4. Accordi (dalla base senza voce, se disponibile)

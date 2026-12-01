@@ -23,7 +23,10 @@ struct SettingsView: View {
                         Text(e.title).tag(e)
                     }
                 }
-                .disabled(installed.count < NeuralMaskEstimator.targets.count)
+                .disabled(!DemucsSeparator.isAvailable && installed.count < NeuralMaskEstimator.targets.count)
+                .onChange(of: library.defaultSettings.engine) { _ in
+                    UserDefaults.standard.set(true, forKey: "engineChosen")
+                }
                 VStack(alignment: .leading) {
                     HStack {
                         Text("Estrazione della voce")
