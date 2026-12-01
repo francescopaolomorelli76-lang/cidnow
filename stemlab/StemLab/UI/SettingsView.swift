@@ -103,12 +103,8 @@ struct SettingsView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                let compiled: URL
-                if #available(iOS 16, macOS 13, *) {
-                    compiled = try await MLModel.compileModel(at: url)
-                } else {
-                    compiled = try MLModel.compileModel(at: url)
-                }
+                // chiusura sincrona: usa la compilazione sincrona, disponibile su tutte le versioni
+                let compiled: URL = try { try MLModel.compileModel(at: url) }()
                 let dst = NeuralMaskEstimator.userModelsFolder.appendingPathComponent("umx_\(target.rawValue).mlmodelc")
                 try? FileManager.default.removeItem(at: dst)
                 try FileManager.default.moveItem(at: compiled, to: dst)

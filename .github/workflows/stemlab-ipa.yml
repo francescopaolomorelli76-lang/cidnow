@@ -29,7 +29,7 @@ jobs:
             -sdk iphoneos SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Release-iphoneos/StemLab.app
+          test -f build/Release-iphoneos/StemLab.app/StemLab
       - name: Errori di compilazione
         if: failure()
         working-directory: stemlab
@@ -49,7 +49,7 @@ jobs:
             -sdk macosx SYMROOT="$PWD/build" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
             build 2>&1 | tee build-mac.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Release/StemLab.app
+          test -f build/Release/StemLab.app/Contents/MacOS/StemLab
           lipo -info build/Release/StemLab.app/Contents/MacOS/StemLab
       - name: Crea StemLab.dmg
         working-directory: stemlab
