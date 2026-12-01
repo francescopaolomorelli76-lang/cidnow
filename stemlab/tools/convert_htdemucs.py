@@ -66,7 +66,8 @@ def main():
     ap.add_argument("--random", action="store_true")
     ap.add_argument("--check-coreml", action="store_true")
     ap.add_argument("--skip-convert", action="store_true")
-    ap.add_argument("--fp32", dest="fp16", action="store_false", help="pesi a 32 bit (modello doppio)")
+    # 16 bit va in overflow (SNR negativo): si resta a 32 bit.
+    ap.add_argument("--fp16", dest="fp16", action="store_true", help="sperimentale: va in overflow")
     a = ap.parse_args()
 
     model = load(a.random)

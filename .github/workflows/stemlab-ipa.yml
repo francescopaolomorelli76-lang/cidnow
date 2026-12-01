@@ -85,9 +85,13 @@ jobs:
           name: StemLab-ipa
           path: stemlab/StemLab.ipa
           retention-days: 30
-      - name: Metto StemLab.ipa nel ramo "ipa" (facile da scaricare)
+      - name: Metto IPA e DMG nel ramo "ipa" (in parti da 90 MB: GitHub non accetta file oltre 100 MB)
         run: |
-          mkdir -p /tmp/out && cp stemlab/StemLab.ipa stemlab/StemLab.dmg /tmp/out/
-          cd /tmp/out && git init -q -b ipa && git add StemLab.ipa StemLab.dmg
-          git -c user.name="StemLab build" -c user.email="build@users.noreply.github.com" commit -qm "StemLab.ipa ${GITHUB_SHA::7}"
+          mkdir -p /tmp/out && cd /tmp/out
+          split -b 90m "$GITHUB_WORKSPACE/stemlab/StemLab.ipa" StemLab.ipa.part-
+          split -b 90m "$GITHUB_WORKSPACE/stemlab/StemLab.dmg" StemLab.dmg.part-
+          shasum -a 256 "$GITHUB_WORKSPACE/stemlab/StemLab.ipa" "$GITHUB_WORKSPACE/stemlab/StemLab.dmg" | sed 's#  .*/#  #' > SHA256.txt
+          ls -la
+          git init -q -b ipa && git add .
+          git -c user.name="StemLab build" -c user.email="build@users.noreply.github.com" commit -qm "StemLab ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ipa

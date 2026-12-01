@@ -30,7 +30,7 @@ final class DemucsSeparator {
             throw NSError(domain: "StemLab", code: 10, userInfo: [NSLocalizedDescriptionKey: "Modello HTDemucs non incluso nell'app."])
         }
         let config = MLModelConfiguration()
-        // Modello a 16 bit verificato contro PyTorch (SNR > 35 dB): CPU e GPU.
+        // Modello a 32 bit (verificato contro PyTorch: SNR 100 dB). CPU e GPU; il Neural Engine lavorerebbe a 16 bit.
         config.computeUnits = .cpuAndGPU
         model = try MLModel(contentsOf: url, configuration: config)
 
