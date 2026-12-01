@@ -85,7 +85,7 @@ jobs:
           name: StemLab-ipa
           path: stemlab/StemLab.ipa
           retention-days: 30
-      - name: Metto IPA e DMG nel ramo "ipa" (in parti da 90 MB: GitHub non accetta file oltre 100 MB)
+      - name: "Metto IPA e DMG nel ramo ipa, in parti da 90 MB (limite GitHub 100 MB)"
         run: |
           mkdir -p /tmp/out && cd /tmp/out
           split -b 90m "$GITHUB_WORKSPACE/stemlab/StemLab.ipa" StemLab.ipa.part-
