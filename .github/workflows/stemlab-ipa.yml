@@ -95,3 +95,12 @@ jobs:
           git init -q -b ipa && git add .
           git -c user.name="StemLab build" -c user.email="build@users.noreply.github.com" commit -qm "StemLab ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ipa
+      - name: Pubblica IPA e DMG nella Release "stemlab-latest" (download dal browser)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd stemlab
+          gh release delete stemlab-latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create stemlab-latest StemLab.dmg StemLab.ipa -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "StemLab (ultima versione)" \
+            --notes "Mac: StemLab.dmg (Apple Silicon e Intel, macOS 12 o successivo). iPhone/iPad: StemLab.ipa da installare con Sideloadly. Separazione neurale HTDemucs."
