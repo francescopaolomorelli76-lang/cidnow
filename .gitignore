@@ -1,5 +1,7 @@
 node_modules/
-ios/
 android/
 *.zip
 esempio-CID-compilato.pdf
+ios/App/App/public/
+ios/App/build/
+ios/DerivedData/

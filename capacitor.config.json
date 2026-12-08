@@ -1,6 +1,11 @@
 {
-  "appId": "it.cidnow.app",
+  "appId": "com.fpmorelli.cidnow",
   "appName": "CIDnow",
   "webDir": "www",
-  "backgroundColor": "#0A0E17"
+  "backgroundColor": "#0A0E17",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0A0E17",
+    "limitsNavigationsToAppBoundDomains": false
+  }
 }

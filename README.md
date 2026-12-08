@@ -55,17 +55,21 @@ CIDnow è anche un'app web installabile (PWA): si aggiunge alla schermata Home d
 
 Dati: restano sul telefono (IndexedDB). Non eliminare i dati di Safari per il sito, o si perde l'archivio.
 
-## Pubblicare su App Store / Play Store
-```bash
-npm install
-npx cap add ios
-npx cap add android
-npm run ios      # apre Xcode
-npm run android  # apre Android Studio
-```
-Icone: `cp assets/icon-store-1024.png assets/icon-only.png && npm run icons`.
+## TestFlight e App Store (iPhone)
+Il progetto iOS nativo è in `ios/` (Capacitor 8, Swift Package Manager, nessun CocoaPods). Bundle ID: `com.fpmorelli.cidnow`.
+La compilazione e l'invio a TestFlight avvengono su un Mac di GitHub con il flusso `.github/workflows/testflight.yml`: non serve un Mac.
 
-Permessi da dichiarare: fotocamera, posizione, microfono, riconoscimento vocale (iOS: `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSMicrophoneUsageDescription`, `NSSpeechRecognitionUsageDescription`).
+Una volta sola:
+1. Iscrizione all'Apple Developer Program (developer.apple.com/programs).
+2. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → + → App IDs → App → Bundle ID esplicito `com.fpmorelli.cidnow`.
+3. App Store Connect → App → + Nuova app → iOS, nome, lingua Italiano, Bundle ID `com.fpmorelli.cidnow`, SKU `cidnow`.
+4. App Store Connect → Utenti e accesso → Integrazioni → App Store Connect API → Chiavi del team → genera una chiave con ruolo **Admin**; scarica il file `.p8` (si scarica una volta sola), annota Key ID e Issuer ID.
+5. Team ID: developer.apple.com → Account → Membership.
+6. GitHub → repository → Settings → Secrets and variables → Actions → New repository secret: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (tutto il testo del file .p8).
+
+Ogni nuova versione: GitHub → Actions → TestFlight → Run workflow. Dopo 10–30 minuti la build compare in App Store Connect → TestFlight; aggiungiti come tester interno e installa dall'app TestFlight.
+
+In locale su Mac: `npm ci && npm run ios` apre il progetto in Xcode.
 
 ## Prossimi passi
 - Backend per l'analisi AI delle foto (impostare `window.CIDNOW_AI_ENDPOINT`; la chiave API resta sul server, mai nell'app).

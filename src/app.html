@@ -254,7 +254,7 @@ details.sec .in{padding:0 14px 14px}
 /* ============================================================
    CIDnow — Constatazione Amichevole di Incidente (CAI / CID)
    ============================================================ */
-const APP = { name: "CIDnow", version: "0.6.0" };
+const APP = { name: "CIDnow", version: "0.7.0" };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1336,9 +1336,7 @@ async function downloadPDF() {
   await saveFile(`${r.id}.pdf`, new Blob([bytes], { type: "application/pdf" }), "application/pdf");
 }
 async function sharePDF() {
-  try { const blob = new Blob([await finalPDFBytes(S.r)], { type: "application/pdf" }), file = new File([blob], S.r.id + ".pdf", { type: "application/pdf" });
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "CID " + S.r.id }); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  toast("Condivisione non disponibile qui: usa «Scarica CID»");
+  try { await saveFile(S.r.id + ".pdf", new Blob([await finalPDFBytes(S.r)], { type: "application/pdf" }), "application/pdf"); } catch { toast("Condivisione non disponibile"); }
 }
 
 /* ---------- Modulo CAI ufficiale compilato (pdf-lib) ---------- */
@@ -1468,7 +1466,7 @@ async function ocrText(blobs, onStep) {
   if (!window.Tesseract) await loadScript("vendor/tess/tesseract.min.js");
   if (!ocrWorker) { onStep?.("Preparo la lettura (solo la prima volta)…");
     const abs = u => new URL(u, location.href).href;
-    ocrWorker = await Tesseract.createWorker("ita", 1, { workerPath: abs("vendor/tess/worker.min.js"), corePath: abs("vendor/tess/"), langPath: abs("vendor/tess/lang"), gzip: true }); }
+    ocrWorker = await Tesseract.createWorker("ita", 1, { workerPath: abs("vendor/tess/worker.min.js"), corePath: abs("vendor/tess/"), langPath: abs("vendor/tess/lang"), gzip: true, workerBlobURL: false }); }
   let out = "";
   for (let i = 0; i < blobs.length; i++) { onStep?.(`Leggo il documento ${i + 1} di ${blobs.length}…`); const { data } = await ocrWorker.recognize(blobs[i]); out += "\n" + data.text; }
   return out;
@@ -1633,7 +1631,14 @@ async function loadAudio(r) {
 }
 
 /* ---------- Salvataggio file (PDF, ZIP) ---------- */
+const IS_NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const blobToB64 = blob => new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = ko; fr.readAsDataURL(blob); });
 async function saveFile(name, blob, type) {
+  if (IS_NATIVE) { // app installata: file nella cartella dell'app, poi menu Condividi di iOS (Salva su File, Mail, WhatsApp…)
+    try { const { Filesystem, Share } = window.Capacitor.Plugins;
+      const w = await Filesystem.writeFile({ path: name, data: await blobToB64(blob), directory: "CACHE", recursive: true });
+      await Share.share({ title: name, files: [w.uri], dialogTitle: name }); } catch (e) { if (!/cancel/i.test(String(e?.message || e))) toast("Condivisione non riuscita: " + (e?.message || e)); }
+    return; }
   if (CAP.downloads) { try { await CAP.downloads.save({ filename: name, data: blob }); toast("File salvato"); } catch (e) { if (e?.code !== "cancelled") toast("Download annullato"); } return; }
   try { const file = new File([blob], name, { type });
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e?.name === "AbortError") return; }
@@ -1787,5 +1792,5 @@ render();
     if (S.view === "home") render(); } catch {}
   try { navigator.storage?.persist?.(); } catch {}
 })();
-if ("serviceWorker" in navigator && !IS_PREVIEW && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !IS_PREVIEW && !window.Capacitor?.isNativePlatform?.() && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
