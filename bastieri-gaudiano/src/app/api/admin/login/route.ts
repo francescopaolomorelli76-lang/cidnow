@@ -16,12 +16,15 @@ export async function POST(req: Request) {
   await ensureBootstrapAdmin();
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return fail("Credenziali non valide", 401);
+  // limite anche per account, contro tentativi distribuiti su più IP
+  if (!rateLimit(`login-email:${parsed.data.email.toLowerCase()}`, 10, 15 * 60 * 1000)) return fail("Troppi tentativi. Riprova tra 15 minuti.", 429);
   const users = await list<AdminUser>("users");
   const user = users.find((u) => u.email === parsed.data.email.toLowerCase() && u.active);
   // verifica sempre un hash per non rivelare l'esistenza dell'account tramite i tempi di risposta
   const ok = await verifyPassword(parsed.data.password, user?.passwordHash ?? "scrypt:00:00");
   if (!user || !ok) {
     await audit(null, "auth.failed", parsed.data.email.toLowerCase());
+    await new Promise((r) => setTimeout(r, 600)); // rallenta i tentativi automatici
     return fail("Credenziali non valide", 401);
   }
   await setSession(user.id);

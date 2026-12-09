@@ -33,7 +33,7 @@ export default function Header() {
 
   if (pathname.startsWith("/admin")) return null;
   const desktopNav = NAV.filter((n) => ["/il-centro", "/team", "/trattamenti", "/tecnologie", "/esplora-il-tuo-sorriso", "/blog", "/contatti"].includes(n.href));
-  const cls = `site-header ${scrolled || open ? "is-scrolled" : "is-top"} ${onDark && !open ? "on-dark" : ""}`;
+  const cls = `site-header ${scrolled && !open ? "is-scrolled" : "is-top"} ${onDark || open ? "on-dark" : ""}`;
 
   return (
     <>
