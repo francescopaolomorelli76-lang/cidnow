@@ -9,7 +9,8 @@ import { dentistJsonLd, JsonLd } from "@/lib/seo";
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [settings, treatments, faq] = await Promise.all([getSettings(), getTreatments(), getFaq()]);
   return (
-    <>
+    <div className="gx">
+      <div className="gx-aurora" aria-hidden />
       <script type="application/ld+json" dangerouslySetInnerHTML={JsonLd({ data: dentistJsonLd(settings.hours) })} />
       {settings.announcementActive && settings.announcement && (
         <div role="status" className="announce" title={settings.announcement}>
@@ -28,6 +29,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         whatsapp={settings.whatsapp}
       />
       <RevealObserver />
-    </>
+    </div>
   );
 }

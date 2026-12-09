@@ -32,11 +32,11 @@ export const SITE = {
     insurance: "N° polizza 2022/03/2501749 Reale Mutua",
     vat: "01380700771",
   },
-  // Collegamenti social: inserire gli indirizzi ufficiali dal pannello (Impostazioni)
+  // Collegamenti social (dal sito attuale); modificabili dal pannello (Impostazioni)
   social: {
-    facebook: "",
-    instagram: "",
-    tiktok: "",
+    facebook: "https://www.facebook.com/bastieriegaudiano.it/",
+    instagram: "https://www.instagram.com/studio.bastieri.e.gaudiano/",
+    tiktok: "https://www.tiktok.com/@studio_bastieri_gaudiano",
   },
   credit: {
     label: "Designed & Developed by FPM Web Design Tech",

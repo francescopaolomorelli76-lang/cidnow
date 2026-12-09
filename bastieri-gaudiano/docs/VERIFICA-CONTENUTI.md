@@ -71,3 +71,14 @@ Riferimenti da verificare con il consulente dello studio: Legge 145/2018 art. 1 
 - [ ] Prova su iPhone, Android, iPad e desktop
 - [ ] Approvazione del credito nel footer «Designed & Developed by FPM Web Design Tech» (si attiva o disattiva in Impostazioni)
 - [ ] Approvazione finale scritta dello studio
+
+## Materiali ripresi dal sito attuale (dicembre 2026)
+
+Importati in sola lettura da www.bastieriegaudiano.it (il sito online non è stato modificato):
+
+- **Fotografie autentiche** degli ambienti e del team → `public/images/studio/*.webp` (versione 1600 px e `-sm` 800 px).
+- **Video originali** dello studio → `public/media/hero.mp4` (desktop), `hero-mobile.mp4` (verticale), `studio-tour.mp4` (tour), poster `hero-poster.webp`. Audio rimosso, ottimizzati per il web.
+- **Logo** → `public/brand/logo-mark.png`, `logo-full.png` (attivo in `src/components/Logo.tsx`).
+- **WhatsApp** 393276139605, profili Facebook / Instagram / TikTok, **9 pubblicazioni** con link alle fonti (autori e anno da completare).
+
+Da verificare con lo studio: consenso all'uso delle immagini in cui compaiono persone (team e pazienti), ruoli e nomi da associare ai ritratti, link mancante della pubblicazione «Split crest mandibolare».

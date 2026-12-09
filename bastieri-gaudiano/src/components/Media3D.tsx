@@ -30,7 +30,7 @@ export default function Media3D({ variant, alt, height = 460, dark = false }: { 
         <span className="canvas-hint">Trascina per ruotare · zoom con rotella o due dita</span>
       ) : (
         cap === "low" && (
-          <button className="btn btn-ghost btn-sm" style={{ position: "absolute", left: 12, bottom: 12, background: "rgba(255,255,255,.85)" }} onClick={() => setForce(true)}>
+          <button className="btn btn-ghost btn-sm" style={{ position: "absolute", left: 12, bottom: 12, background: "rgba(255,255,255,.14)", color: "#fff" }} onClick={() => setForce(true)}>
             <IconRotate /> Attiva il modello 3D
           </button>
         )

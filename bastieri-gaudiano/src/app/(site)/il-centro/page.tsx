@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHero, PhotoPlaceholder, SectionHead } from "@/components/ui";
+import { PageHero, SectionHead, StudioPhoto } from "@/components/ui";
 import { IconArrow, IconHeart, IconShield, IconTooth, IconUsers } from "@/components/Icons";
 import { pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
@@ -37,8 +37,8 @@ export default function Page() {
             </div>
           </div>
           <div className="reveal" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            <PhotoPlaceholder label="Foto autentica: sala d'attesa" ratio="3 / 4" />
-            <PhotoPlaceholder label="Foto autentica: studio operativo" ratio="3 / 4" />
+            <StudioPhoto name="waiting-2" alt="Sala d'attesa dello studio" ratio="3 / 4" />
+            <StudioPhoto name="doctor-at-work" alt="Professionisti al lavoro in uno studio operativo" ratio="3 / 4" />
           </div>
         </div>
       </section>
@@ -65,10 +65,20 @@ export default function Page() {
       </section>
       <section className="section">
         <div className="container">
-          <SectionHead title="Gli ambienti" lead="Le fotografie definitive saranno esclusivamente immagini autentiche dello studio." />
+          <SectionHead title="Gli ambienti" lead="Fotografie autentiche degli ambienti del centro." />
           <div className="grid-3">
-            {["Reception", "Sala d'attesa", "Studi odontoiatrici", "Sala operativa", "Ambienti diagnostici", "Sterilizzazione"].map((l) => (
-              <PhotoPlaceholder key={l} label={`Foto autentica: ${l}`} className="reveal" />
+            {[
+              ["reception", "Reception"],
+              ["waiting-1", "Sala d'attesa"],
+              ["room-1", "Studio odontoiatrico"],
+              ["room-2", "Studio odontoiatrico"],
+              ["room-3", "Studio con diagnostica per immagini"],
+              ["hallway", "Spazi comuni"],
+            ].map(([n, l], i) => (
+              <figure key={n} className="gallery-item reveal" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+                <StudioPhoto name={n} alt={l} />
+                <figcaption>{l}</figcaption>
+              </figure>
             ))}
           </div>
         </div>

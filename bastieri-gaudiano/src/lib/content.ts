@@ -61,16 +61,16 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   id: "settings",
-  whatsapp: "", // es. 39XXXXXXXXXX — inserire il numero WhatsApp ufficiale dal pannello
-  heroVideoUrl: "", // es. /media/hero.mp4 — filmato originale dello studio
-  heroVideoMobileUrl: "",
-  heroPosterUrl: "",
+  whatsapp: "393276139605", // numero WhatsApp pubblicato sul sito attuale
+  heroVideoUrl: "/media/hero.mp4", // filmato originale dello studio (dal sito attuale)
+  heroVideoMobileUrl: "/media/hero-mobile.mp4",
+  heroPosterUrl: "/media/hero-poster.webp",
   announcement: "",
   announcementActive: false,
   showCredit: true, // previa approvazione del cliente
-  facebook: "",
-  instagram: "",
-  tiktok: "",
+  facebook: "https://www.facebook.com/bastieriegaudiano.it/",
+  instagram: "https://www.instagram.com/studio.bastieri.e.gaudiano/",
+  tiktok: "https://www.tiktok.com/@studio_bastieri_gaudiano",
   googleReviewsUrl: "",
   hoursNote: "Orari da confermare con la segreteria.",
   hours: [
@@ -124,7 +124,18 @@ export const DEFAULT_TEAM: TeamMember[] = [
   },
 ];
 
-export const DEFAULT_PUBLICATIONS: Publication[] = [];
+// Elenco ripreso dalla pagina «Pubblicazioni» del sito attuale: autori e anno da completare dal pannello.
+export const DEFAULT_PUBLICATIONS: Publication[] = [
+  { id: "agenesie-gummy-smile", title: "Agenesie e gummy smile: un caso clinico", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/agenesie-gummy-smile-caso-clinico/", abstract: "", published: true },
+  { id: "usura-dentale-estrema", title: "Usura dentale estrema: caso trattato con approccio multidisciplinare", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/usura-dentale-estrema-caso-trattato-approccio-multidisciplinare/", abstract: "", published: true },
+  { id: "recupero-spazio-protesico", title: "Recupero di spazio protesico in implantologia: strategie quotidiane", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/recupero-spazio-protesico-implantologia-strategie-quotidiane/", abstract: "", published: true },
+  { id: "open-barrier-membrane", title: "Open Barrier Membrane Technique con impianto post-estrattivo", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/open-barrier-membrane-technique-impianto-post-estrattivo/", abstract: "", published: true },
+  { id: "overdenture-locator", title: "Ancoraggio e stabilizzazione di protesi overdenture su impianti con sistema Locator", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/ancoraggio-stabilizzazione-protesi-overdenture-impianti-locator/", abstract: "", published: true },
+  { id: "replica-tragitto-mucoso", title: "Replica del tragitto mucoso: precisione ed estetica nella protesi implantare", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/replica-tragitto-mucoso-tecnica-protesi-implantare/", abstract: "", published: true },
+  { id: "espansione-ossea-dbe", title: "Espansione ossea controllata con Drill Bone Expanders", authors: "", source: "Sweden & Martina — casi clinici", year: "", url: "https://www.sweden-martina.com/it_it/cases/espansione_ossea_controllata_con_drill_bone_expanders_dbe_variabili_e_polifunzionalita-19733.html", abstract: "", published: true },
+  { id: "split-crest-dbe", title: "Split crest mandibolare con ausilio di Drill Bone Expanders (D.B.E.)", authors: "", source: "", year: "", url: "", abstract: "", published: true },
+  { id: "perimplantite", title: "Approccio chirurgico in un caso di perimplantite", authors: "", source: "Dental Journal", year: "", url: "https://www.dentaljournal.it/approccio-chirurgico-caso-perimplantite/", abstract: "", published: true },
+];
 
 export const DEFAULT_TECHNOLOGIES: Technology[] = [
   { id: "scanner", order: 1, icon: "scan", title: "Scanner intraorale", text: "Impronte digitali precise senza materiali da impronta tradizionali, utili per protesi, faccette e allineatori." },
@@ -149,15 +160,16 @@ export type TourRoom = {
   title: string;
   text: string;
   panorama: string; // immagine equirettangolare 2:1 (foto 360° autentica)
+  photo?: string; // foto autentica dell'ambiente, usata finché manca la panoramica 360°
   video?: string; // video facoltativo dell'ambiente
   hotspots: { to: string; yaw: number; pitch: number; label: string }[];
   order: number;
 };
 
 export const DEFAULT_TOUR: TourRoom[] = [
-  { id: "reception", order: 1, title: "Reception", text: "Accoglienza e segreteria.", panorama: "", hotspots: [{ to: "attesa", yaw: 40, pitch: -4, label: "Sala d'attesa" }, { to: "studio-1", yaw: -70, pitch: -4, label: "Studi odontoiatrici" }] },
-  { id: "attesa", order: 2, title: "Sala d'attesa", text: "Uno spazio luminoso e accogliente.", panorama: "", hotspots: [{ to: "reception", yaw: -140, pitch: -4, label: "Reception" }] },
-  { id: "studio-1", order: 3, title: "Studi odontoiatrici", text: "Postazioni moderne per visite e trattamenti.", panorama: "", hotspots: [{ to: "sala-operativa", yaw: 60, pitch: -4, label: "Sala operativa" }, { to: "reception", yaw: 170, pitch: -4, label: "Reception" }] },
-  { id: "sala-operativa", order: 4, title: "Sala operativa", text: "Ambiente dedicato agli interventi chirurgici e implantari.", panorama: "", hotspots: [{ to: "diagnostica", yaw: 100, pitch: -4, label: "Diagnostica" }, { to: "studio-1", yaw: -120, pitch: -4, label: "Studi" }] },
-  { id: "diagnostica", order: 5, title: "Ambienti diagnostici", text: "Diagnostica per immagini e tecnologie digitali.", panorama: "", hotspots: [{ to: "sala-operativa", yaw: -80, pitch: -4, label: "Sala operativa" }] },
+  { id: "reception", photo: "/images/studio/reception.webp", video: "/media/studio-tour.mp4", order: 1, title: "Reception", text: "Accoglienza e segreteria.", panorama: "", hotspots: [{ to: "attesa", yaw: 40, pitch: -4, label: "Sala d'attesa" }, { to: "studio-1", yaw: -70, pitch: -4, label: "Studi odontoiatrici" }] },
+  { id: "attesa", photo: "/images/studio/waiting-1.webp", video: "/media/studio-tour.mp4", order: 2, title: "Sala d'attesa", text: "Uno spazio luminoso e accogliente.", panorama: "", hotspots: [{ to: "reception", yaw: -140, pitch: -4, label: "Reception" }] },
+  { id: "studio-1", photo: "/images/studio/room-1.webp", video: "/media/studio-tour.mp4", order: 3, title: "Studi odontoiatrici", text: "Postazioni moderne per visite e trattamenti.", panorama: "", hotspots: [{ to: "sala-operativa", yaw: 60, pitch: -4, label: "Sala operativa" }, { to: "reception", yaw: 170, pitch: -4, label: "Reception" }] },
+  { id: "sala-operativa", photo: "/images/studio/room-4.webp", video: "/media/studio-tour.mp4", order: 4, title: "Sala operativa", text: "Ambiente dedicato agli interventi chirurgici e implantari.", panorama: "", hotspots: [{ to: "diagnostica", yaw: 100, pitch: -4, label: "Diagnostica" }, { to: "studio-1", yaw: -120, pitch: -4, label: "Studi" }] },
+  { id: "diagnostica", photo: "/images/studio/room-3.webp", video: "/media/studio-tour.mp4", order: 5, title: "Ambienti diagnostici", text: "Diagnostica per immagini e tecnologie digitali.", panorama: "", hotspots: [{ to: "sala-operativa", yaw: -80, pitch: -4, label: "Sala operativa" }] },
 ];

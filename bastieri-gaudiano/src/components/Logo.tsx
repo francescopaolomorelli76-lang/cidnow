@@ -1,14 +1,13 @@
 /**
- * Marchio provvisorio (monogramma B&G con dente stilizzato).
- * ⚠️ Da sostituire con il logo originale dello studio, previa autorizzazione:
- * salvare il file in /public/brand/logo.svg e impostare USE_ORIGINAL_LOGO = true.
+ * Marchio dello studio: logo originale ripreso dal sito attuale (/public/brand/logo-mark.png).
+ * Con USE_ORIGINAL_LOGO = false si torna al monogramma vettoriale provvisorio.
  */
-const USE_ORIGINAL_LOGO = false;
+const USE_ORIGINAL_LOGO = true;
 
 export function LogoMark({ className = "brand-mark" }: { className?: string }) {
   if (USE_ORIGINAL_LOGO) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/brand/logo.svg" alt="" className={className} />;
+    return <img src="/brand/logo-mark.png" alt="" className={className} width={48} height={48} />;
   }
   return (
     <svg viewBox="0 0 48 48" className={className} aria-hidden>

@@ -69,13 +69,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             {!t.reviewed && <ReviewNotice />}
             <div className="reveal" style={{ display: "grid", gap: 14 }}>
               <h2 style={{ fontSize: "clamp(1.5rem,2.4vw,2rem)" }}>Di cosa si tratta</h2>
-              <p className="lead" style={{ color: "#2b3647" }}>
+              <p className="lead" style={{ color: "var(--ink)" }}>
                 {t.intro}
               </p>
             </div>
             <div className="reveal" style={{ display: "grid", gap: 14 }}>
               <h2 style={{ fontSize: "clamp(1.5rem,2.4vw,2rem)" }}>Quando può essere indicato</h2>
-              <ul style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 8, color: "#2b3647" }}>
+              <ul style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 8, color: "var(--ink)" }}>
                 {t.indications.map((x) => (
                   <li key={x}>{x}</li>
                 ))}

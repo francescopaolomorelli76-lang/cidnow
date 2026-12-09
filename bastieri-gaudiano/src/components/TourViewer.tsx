@@ -93,7 +93,20 @@ export default function TourViewer({ rooms }: { rooms: (TourRoom & { video?: str
   return (
     <div className="tour">
       <div className="tour-stage">
-        {cap === "none" ? (
+        {!room.panorama && room.photo ? (
+          <div className="tour-photo" key={room.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={room.photo} alt={room.title} />
+            <div className="tour-hotspots">
+              {room.hotspots.map((h) => (
+                <button key={h.to + h.label} className="hotspot" onClick={() => setId(h.to)}>
+                  <i aria-hidden>›</i>
+                  {h.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : cap === "none" ? (
           <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#cbd6e6", padding: 24, textAlign: "center" }}>
             Il tuo browser non supporta la visualizzazione 360°. Seleziona un ambiente qui sotto per leggerne la descrizione.
           </div>

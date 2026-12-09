@@ -171,3 +171,25 @@ export function headingsOf(md: string) {
       return { id: slugify(t), title: t };
     });
 }
+
+/**
+ * Fotografia autentica dello studio (file in /public/images/studio, versione grande + "-sm").
+ * Cornice in vetro con leggero zoom al passaggio del mouse.
+ */
+export function StudioPhoto({ name, alt, ratio = "4 / 3", className = "", priority = false, pos }: { name: string; alt: string; ratio?: string; className?: string; priority?: boolean; pos?: string }) {
+  const base = `/images/studio/${name}`;
+  return (
+    <figure className={`photo ${className}`} style={{ aspectRatio: ratio }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`${base}.webp`}
+        srcSet={`${base}-sm.webp 800w, ${base}.webp 1600w`}
+        sizes="(max-width: 700px) 100vw, 50vw"
+        alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        style={pos ? { objectPosition: pos } : undefined}
+      />
+    </figure>
+  );
+}

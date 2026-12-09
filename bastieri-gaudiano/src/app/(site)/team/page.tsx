@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { PageHero, PhotoPlaceholder } from "@/components/ui";
+import { PageHero, PhotoPlaceholder, StudioPhoto } from "@/components/ui";
 import { getTeam } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
 
@@ -19,6 +19,22 @@ export default async function Page() {
         lead="Un team multidisciplinare che collabora per offrirti cure efficaci e personalizzate."
         crumbs={[{ name: "Il nostro team", path: "/team" }]}
       />
+      <section className="section-tight">
+        <div className="container">
+          <figure className="team-hero reveal">
+            <StudioPhoto name="team" alt="Il team del Centro Bastieri & Gaudiano" ratio="16 / 9" priority pos="50% 20%" />
+            <figcaption className="glass-panel">
+              <b>Il team del centro</b>
+              <span>Odontoiatri, igienisti, assistenti e segreteria: un unico gruppo per il tuo percorso di cura.</span>
+            </figcaption>
+          </figure>
+          <div className="photo-strip">
+            <StudioPhoto name="work-1" alt="Il team durante un trattamento" ratio="4 / 3" className="reveal" />
+            <StudioPhoto name="hygiene" alt="Seduta di igiene orale" ratio="4 / 3" className="reveal" />
+            <StudioPhoto name="staff-desk" alt="La segreteria dello studio" ratio="4 / 3" className="reveal" />
+          </div>
+        </div>
+      </section>
       <section className="section">
         <div className="container grid-3">
           {team.map((m, i) => (

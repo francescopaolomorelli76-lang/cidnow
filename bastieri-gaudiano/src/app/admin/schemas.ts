@@ -117,11 +117,12 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Tour virtuale",
     titleKey: "title",
     permission: "tour",
-    newItem: () => ({ title: "", text: "", panorama: "", video: "", hotspots: [], order: 99 }),
+    newItem: () => ({ title: "", text: "", panorama: "", photo: "", video: "", hotspots: [], order: 99 }),
     fields: [
       { key: "title", label: "Ambiente", type: "text", required: true },
       { key: "text", label: "Descrizione", type: "textarea" },
       { key: "panorama", label: "Foto panoramica 360° (equirettangolare 2:1)", type: "media" },
+      { key: "photo", label: "Foto dell'ambiente (usata se manca la panoramica 360°)", type: "media" },
       { key: "video", label: "Video dell'ambiente (facoltativo)", type: "media" },
       { key: "hotspots", label: "Punti interattivi", type: "hotspots", help: "Uno per riga: id-ambiente | yaw (gradi) | pitch (gradi) | etichetta" },
       { key: "order", label: "Ordine", type: "number" },

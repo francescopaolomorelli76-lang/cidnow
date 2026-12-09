@@ -76,7 +76,7 @@ export default function Reviews({ googleUrl }: { googleUrl?: string }) {
                 <IconStar key={k} className={`inline w-4 h-4 ${k < r.rating ? "" : "opacity-25"}`} />
               ))}
             </span>
-            <p style={{ color: "#2b3647" }}>{r.text}</p>
+            <p style={{ color: "var(--ink)" }}>{r.text}</p>
             <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
               <b style={{ color: "var(--navy)" }}>{r.author}</b> · {r.when}
             </p>

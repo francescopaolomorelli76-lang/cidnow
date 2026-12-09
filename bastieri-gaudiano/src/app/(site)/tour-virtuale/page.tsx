@@ -16,13 +16,13 @@ export default async function Page() {
       <PageHero
         eyebrow="Tour virtuale"
         title="Entra nel centro, ovunque tu sia"
-        lead="Muoviti tra gli ambienti con le immagini panoramiche a 360°: trascina per guardarti intorno e tocca i punti interattivi per spostarti."
+        lead="Scopri gli ambienti del centro con fotografie e video autentici: tocca i punti interattivi per spostarti da una sala all'altra."
         crumbs={[{ name: "Tour virtuale", path: "/tour-virtuale" }]}
       />
       <section className="section-tight">
         <div className="container" style={{ display: "grid", gap: 16 }}>
           <TourLoader rooms={rooms} />
-          <p className="notice">Anteprima con panorami segnaposto: nella versione definitiva saranno utilizzate esclusivamente fotografie 360° autentiche dello studio, caricabili dal pannello amministrativo.</p>
+          <p className="notice">Le foto degli ambienti sono quelle originali dello studio. Quando saranno disponibili le panoramiche 360° autentiche, basterà caricarle dal pannello per attivare la visione a 360°.</p>
         </div>
       </section>
     </>

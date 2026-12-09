@@ -59,8 +59,8 @@ export default function Hero({ videoUrl, videoMobileUrl, posterUrl }: { videoUrl
         ) : null}
       </div>
       <div className="hero-shade" />
-      <div className="container">
-        <div className="hero-content" ref={content}>
+      <div className="container hero-layout">
+        <div className="hero-content glass-hero" ref={content}>
           <p className="hero-kicker rise" style={{ ["--d" as string]: "150ms" }}>
             <span className="dot" /> {SITE.shortName} · Matera
           </p>
@@ -90,14 +90,26 @@ export default function Hero({ videoUrl, videoMobileUrl, posterUrl }: { videoUrl
             </span>
           </div>
         </div>
+        <ul className="hero-chips" aria-label="In evidenza">
+          <li className="rise" style={{ ["--d" as string]: "900ms" }}>
+            <b>Scanner</b>
+            <span>intraorale digitale</span>
+          </li>
+          <li className="rise" style={{ ["--d" as string]: "1050ms" }}>
+            <b>TAC 3D</b>
+            <span>diagnosi tridimensionale</span>
+          </li>
+          <li className="rise" style={{ ["--d" as string]: "1200ms" }}>
+            <b>Dal {SITE.foundedYear}</b>
+            <span>a Matera</span>
+          </li>
+        </ul>
       </div>
       <a href="#scopri" className="scroll-cue" aria-label="Scorri verso il basso">
         <span className="mouse" aria-hidden />
         Scorri
       </a>
-      <svg className="hero-curve" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden>
-        <path d="M0 60V30C240 0 480 0 720 0s480 0 720 30v30z" fill="#f6f7f4" />
-      </svg>
+      <div className="hero-grid" aria-hidden />
     </section>
   );
 }

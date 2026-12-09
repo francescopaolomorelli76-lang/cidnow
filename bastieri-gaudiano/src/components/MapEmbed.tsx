@@ -25,11 +25,11 @@ export default function MapEmbed({ height = 380 }: { height?: number }) {
         placeItems: "center",
         textAlign: "center",
         padding: 24,
-        background: "radial-gradient(400px 260px at 50% 40%, #e9fbf3, #eef3f6 60%, #e3eaef)",
+        background: "radial-gradient(420px 280px at 50% 35%, rgba(16,185,129,.22), rgba(255,255,255,.04) 65%, rgba(255,255,255,.02))",
       }}
     >
       <div style={{ display: "grid", gap: 14, justifyItems: "center", maxWidth: 360 }}>
-        <span className="feature-icon" style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", background: "#fff", color: "var(--emerald-deep)", boxShadow: "var(--shadow-1)" }}>
+        <span className="feature-icon" style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", color: "#6ee7b7", boxShadow: "inset 0 1px 0 rgba(255,255,255,.15), 0 0 30px -6px rgba(16,185,129,.6)" }}>
           <IconPin className="w-7 h-7" />
         </span>
         <p style={{ fontWeight: 600, color: "var(--navy)" }}>

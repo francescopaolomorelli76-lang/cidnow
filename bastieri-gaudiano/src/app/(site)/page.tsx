@@ -4,7 +4,7 @@ import Hero from "@/components/Hero";
 import Media3D from "@/components/Media3D";
 import Reviews from "@/components/Reviews";
 import MapEmbed from "@/components/MapEmbed";
-import { TreatmentCard, PhotoPlaceholder, SectionHead } from "@/components/ui";
+import { TreatmentCard, SectionHead, StudioPhoto } from "@/components/ui";
 import { IconArrow, IconCalendar, IconCube, IconHeart, IconPhone, IconPin, IconTooth, IconUsers, TECH_ICONS } from "@/components/Icons";
 import { getPosts, getSettings, getTechnologies, getTreatments } from "@/lib/data";
 import { SITE, directionsLink } from "@/lib/site";
@@ -37,6 +37,7 @@ export default async function Home() {
               { Icon: IconHeart, t: "Comfort", p: "Ambienti accoglienti e sicuri, con rigorosi protocolli di igiene per la tua tranquillità." },
             ].map(({ Icon, t, p }, i) => (
               <div key={t} className="card feature reveal" style={{ ["--d" as string]: `${i * 90}ms` }}>
+                <span className="feature-num" aria-hidden>0{i + 1}</span>
                 <span className="icon">
                   <Icon />
                 </span>
@@ -69,15 +70,14 @@ export default async function Home() {
               </a>
             </div>
           </div>
-          <div className="reveal" style={{ ["--d" as string]: "120ms", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            <PhotoPlaceholder label="Foto autentica: sala operativa" ratio="3 / 4" />
-            <div style={{ display: "grid", gap: 14, alignContent: "end" }}>
-              <PhotoPlaceholder label="Foto autentica: reception" ratio="1 / 1" />
-              <div className="card" style={{ padding: 20, background: "var(--navy)", color: "#fff", border: 0 }}>
-                <b style={{ display: "block", font: "700 2.4rem/1 var(--font-display)" }}>{years}+</b>
-                <span style={{ color: "#b8c6da", fontSize: "0.9rem" }}>anni di attività a Matera</span>
-              </div>
+          <div className="bento reveal" style={{ ["--d" as string]: "120ms" }}>
+            <StudioPhoto name="doctor-at-work" alt="Odontoiatri al lavoro nello studio" ratio="auto" className="bento-a" />
+            <StudioPhoto name="reception" alt="La reception del centro" ratio="auto" className="bento-b" />
+            <div className="bento-c glass-panel stat-glow">
+              <b>{years}+</b>
+              <span>anni di attività a Matera</span>
             </div>
+            <StudioPhoto name="room-1" alt="Uno degli studi odontoiatrici" ratio="auto" className="bento-d" />
           </div>
         </div>
       </section>
@@ -131,7 +131,12 @@ export default async function Home() {
       <section className="section" aria-labelledby="comfort-title">
         <div className="container grid-2">
           <div className="reveal" style={{ order: 2 }}>
-            <PhotoPlaceholder label="Foto autentica: ambienti dello studio" ratio="5 / 4" />
+            <div className="photo-stack">
+              <StudioPhoto name="waiting-1" alt="La sala d'attesa luminosa dello studio" ratio="5 / 4" />
+              <div className="glass-panel floating-chip">
+                <IconHeart /> Spazi accoglienti e sicuri
+              </div>
+            </div>
           </div>
           <div style={{ display: "grid", gap: 18 }} className="reveal">
             <p className="eyebrow">Il nostro obiettivo sei tu</p>
@@ -146,6 +151,33 @@ export default async function Home() {
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Galleria in movimento */}
+      <section className="marquee-wrap" aria-label="Gli ambienti dello studio">
+        <div className="marquee">
+          {[0, 1].map((k) => (
+            <div className="marquee-track" key={k} aria-hidden={k === 1}>
+              {[
+                ["team", "Il team"],
+                ["room-3", "Studio con diagnostica"],
+                ["work-2", "Trattamento in corso"],
+                ["waiting-2", "Sala d'attesa"],
+                ["hygiene", "Igiene orale"],
+                ["room-2", "Studio odontoiatrico"],
+                ["hallway", "Spazi comuni"],
+                ["work-3", "Il team al lavoro"],
+              ].map(([n, l]) => (
+                <StudioPhoto key={n} name={n} alt={k === 1 ? "" : l} ratio="4 / 3" className="marquee-item" />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="container" style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
+          <Link href="/tour-virtuale" className="btn btn-glass-light">
+            Entra nel tour virtuale <IconArrow />
+          </Link>
         </div>
       </section>
 

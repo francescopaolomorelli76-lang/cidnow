@@ -36,7 +36,7 @@ export default async function Page() {
                 </span>
                 <h2 style={{ fontSize: "1.25rem" }}>{p.title}</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.92rem" }}>{p.authors}</p>
-                {p.abstract && <p style={{ color: "#2b3647" }}>{p.abstract}</p>}
+                {p.abstract && <p style={{ color: "var(--ink)" }}>{p.abstract}</p>}
                 {p.url && (
                   <a className="link-arrow" href={p.url} target="_blank" rel="noopener noreferrer">
                     Leggi la pubblicazione <IconExternal />
