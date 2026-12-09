@@ -12,7 +12,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={JsonLd({ data: dentistJsonLd(settings.hours) })} />
       {settings.announcementActive && settings.announcement && (
-        <div role="status" style={{ position: "relative", zIndex: 61, background: "#047857", color: "#fff", textAlign: "center", fontSize: "0.88rem", padding: "8px 16px" }}>
+        <div role="status" className="announce" title={settings.announcement}>
           {settings.announcement}
         </div>
       )}
