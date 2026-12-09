@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   description:
     "Centro Polispecialistico Dentale a Matera dal 2008: implantologia, ortodonzia invisibile, igiene, estetica dentale e tecnologie digitali. Prenota una visita.",
   applicationName: SITE.shortName,
+  // l'anteprima non deve mai finire nei motori di ricerca
+  ...(process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? { robots: { index: false, follow: false } } : {}),
   formatDetection: { telephone: false },
   icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
 };
