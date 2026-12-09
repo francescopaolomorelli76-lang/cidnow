@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IconExternal, IconStar } from "./Icons";
 import { mapsLink } from "@/lib/site";
+import { STATIC_PREVIEW } from "./forms";
 
 type Review = { rating: number; text: string; when: string; author: string; authorUrl: string };
 type Data = { configured: boolean; rating?: number | null; total?: number | null; url?: string | null; reviews: Review[]; error?: boolean };
@@ -15,6 +16,7 @@ export default function Reviews({ googleUrl }: { googleUrl?: string }) {
   const [data, setData] = useState<Data | null>(null);
   const track = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (STATIC_PREVIEW) return setData({ configured: false, reviews: [] });
     fetch("/api/reviews")
       .then((r) => (r.ok ? r.json() : { configured: false, reviews: [] }))
       .then(setData)

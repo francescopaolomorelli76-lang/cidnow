@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "build:preview": "node scripts/build-preview.mjs",
     "render:3d": "node scripts/render-3d-images.mjs",
     "admin:hash": "node scripts/hash-password.mjs"
   },

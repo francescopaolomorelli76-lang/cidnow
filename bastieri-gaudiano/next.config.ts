@@ -38,8 +38,8 @@ const securityHeaders = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // In modalità anteprima statica le API (file route.ts) sono escluse dalla build.
-  pageExtensions: isStatic ? ["tsx"] : ["tsx", "ts"],
+  // il progetto vive in una sottocartella di un repository con un altro package-lock
+  outputFileTracingRoot: process.cwd(),
   ...(isStatic
     ? { output: "export", trailingSlash: true, images: { unoptimized: true } }
     : {
